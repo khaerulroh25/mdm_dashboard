@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Preview UI Notifikasi & Offline Guard v1.3.2 — Amanin MDM</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: #020617;
+      color: #E2E8F0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 40px;
+    }
+    .toolbar {
+      max-width: 820px;
+      width: 100%;
+      background: #0F172A;
+      border: 1px solid #1E293B;
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .toolbar h1 { font-size: 16px; color: #F8FAFC; font-weight: 700; }
+    .toolbar p { font-size: 12.5px; color: #94A3B8; margin-top: 2px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      border: 1px solid #334155;
+      background: #1E293B;
+      color: #CBD5E1;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .tab-btn.active {
+      background: #F59E0B;
+      color: #0F172A;
+      border-color: #F59E0B;
+    }
+
+    /* Phone Frame */
+    .phone-frame {
+      width: 360px;
+      height: 740px;
+      border-radius: 38px;
+      border: 8px solid #1E293B;
+      background: #0F172A;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.65);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .status-bar {
+      height: 30px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #E2E8F0;
+      background: rgba(2, 6, 23, 0.45);
+      flex-shrink: 0;
+    }
+    .screen {
+      flex: 1;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    /* View 1: Notification Shade / Lockscreen */
+    .notif-bg {
+      background: linear-gradient(180deg, #0F172A 0%, #1E293B 45%, #020617 100%);
+      height: 100%;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .clock-box { text-align: center; margin: 14px 0 18px; }
+    .clock-time { font-size: 48px; font-weight: 300; color: #F8FAFC; letter-spacing: -1px; }
+    .clock-date { font-size: 13px; color: #94A3B8; margin-top: 2px; }
+
+    .android-notif {
+      background: #1E293B;
+      border: 1px solid #F59E0B;
+      border-radius: 18px;
+      padding: 14px 15px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(245, 158, 11, 0.14);
+      transition: transform .12s;
+    }
+    .android-notif:hover { transform: translateY(-1px); }
+    .notif-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #FBBF24;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .notif-head-left { display: flex; align-items: center; gap: 6px; }
+    .notif-icon {
+      width: 18px; height: 18px; border-radius: 5px;
+      background: #F59E0B; color: #0F172A;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 11px;
+    }
+    .notif-tag {
+      background: rgba(245, 158, 11, 0.16);
+      color: #FDE68A;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-size: 9.5px;
+    }
+    .notif-title { font-size: 14px; font-weight: 700; color: #FFFFFF; margin-bottom: 4px; }
+    .notif-body { font-size: 12.5px; color: #CBD5E1; line-height: 1.4; }
+    .notif-tap-hint {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid #334155;
+      font-size: 11px;
+      color: #FBBF24;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .android-notif-normal {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 12px 14px;
+      opacity: 0.85;
+    }
+    .android-notif-normal .notif-title { font-size: 12.5px; }
+    .android-notif-normal .notif-body { font-size: 11.5px; color: #94A3B8; }
+
+    /* View 2: Full Offline Guard Screen (1:1 buildOfflineGuardUi) */
+    .guard-screen {
+      background: #0F172A;
+      min-height: 100%;
+      padding: 30px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .pill {
+      background: #451A03;
+      border: 1px solid #D97706;
+      color: #FDE68A;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 50px;
+      letter-spacing: 0.4px;
+    }
+    .guard-title {
+      margin-top: 16px;
+      font-size: 21px;
+      font-weight: 700;
+      color: #FFFFFF;
+      text-align: center;
+    }
+    .guard-desc {
+      margin-top: 8px;
+      margin-bottom: 18px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #CBD5E1;
+      text-align: center;
+      padding: 0 4px;
+    }
+    .info-card {
+      width: 100%;
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+    .card-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      font-size: 12.5px;
+    }
+    .card-label { color: #94A3B8; }
+    .card-val { font-weight: 700; color: #FFFFFF; text-align: right; }
+    .card-val.amber { color: #FBBF24; }
+    .card-val.red { color: #F87171; }
+    .card-val.green { color: #34D399; }
+    .divider { height: 1px; background: #334155; margin: 2px 0; }
+
+    .btn {
+      width: 100%;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      border: none;
+      margin-bottom: 10px;
+      transition: opacity .15s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-amber { background: #F59E0B; color: #0F172A; }
+    .btn-slate { background: #1E293B; color: #FFFFFF; border: 1px solid #475569; }
+    .btn-teal { background: #0F292E; color: #5EEAD4; border: 1px solid #0D9488; margin-bottom: 14px; }
+    .call-link {
+      font-size: 12px;
+      color: #94A3B8;
+      text-align: center;
+      padding: 6px;
+      cursor: pointer;
+    }
+
+    /* Simulated Android Internet Panel Bottom Sheet */
+    .panel-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.72);
+      display: none;
+      align-items: flex-end;
+      z-index: 20;
+    }
+    .panel-backdrop.open { display: flex; }
+    .panel-sheet {
+      width: 100%;
+      background: #1F2937;
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      padding: 18px 18px 22px;
+      border-top: 1px solid #374151;
+    }
+    .panel-title { font-size: 16px; font-weight: 700; color: #F9FAFB; margin-bottom: 4px; }
+    .panel-sub { font-size: 11.5px; color: #9CA3AF; margin-bottom: 14px; }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #374151;
+    }
+    .toggle-row:last-of-type { border-bottom: none; }
+    .toggle-name { font-size: 13.5px; font-weight: 600; color: #F3F4F6; }
+    .toggle-hint { font-size: 11px; color: #9CA3AF; }
+    .switch {
+      width: 44px; height: 24px; border-radius: 99px;
+      background: #4B5563; position: relative; cursor: pointer; transition: background .2s;
+    }
+    .switch.on { background: #10B981; }
+    .switch::after {
+      content: ""; position: absolute; top: 3px; left: 3px;
+      width: 18px; height: 18px; border-radius: 50%; background: #FFF; transition: left .2s;
+    }
+    .switch.on::after { left: 23px; }
+    .panel-done {
+      margin-top: 14px;
+      width: 100%;
+      background: #3B82F6;
+      color: #FFF;
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .toast-banner {
+      position: absolute;
+      bottom: 16px; left: 16px; right: 16px;
+      background: #065F46;
+      border: 1px solid #10B981;
+      color: #ECFDF5;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      display: none;
+      z-index: 30;
+    }
+    .toast-banner.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div>
+      <h1>Preview Offline Guard v1.3.2 (Grace Period 6 Jam)</h1>
+      <p>Simulasi tampilan notifikasi Android + layar peringatan anti-deadlock pada perangkat Mode_kiosk.</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" id="btnTabNotif" onclick="switchView('notif')">1. Notifikasi Android</button>
+      <button class="tab-btn" id="btnTabGuard" onclick="switchView('guard')">2. Layar Offline (&gt; 6 Jam)</button>
+    </div>
+  </div>
+
+  <div class="phone-frame">
+    <div class="status-bar">
+      <span id="statusNet">Tidak ada internet</span>
+      <span>18:12 • 74%</span>
+    </div>
+
+    <div class="screen">
+      <!-- VIEW 1: Notification -->
+      <div id="viewNotif" class="notif-bg">
+        <div class="clock-box">
+          <div class="clock-time">18:12</div>
+          <div class="clock-date">Rab, 9 Des</div>
+        </div>
+
+        <div class="android-notif" onclick="switchView('guard')">
+          <div class="notif-head">
+            <div class="notif-head-left">
+              <span class="notif-icon">!</span>
+              <span>Amanin Location Service</span>
+            </div>
+            <span class="notif-tag">Ongoing • Tidak bisa dihapus</span>
+          </div>
+          <div class="notif-title">Koneksi Internet Terputus (&gt; 6 Jam)</div>
+          <div class="notif-body">Ketuk untuk mengaktifkan Wi-Fi atau Data Seluler perangkat.</div>
+          <div class="notif-tap-hint">
+            <span>Klik simulasi ketuk notifikasi &rarr;</span>
+            <span>Buka Layar</span>
+          </div>
+        </div>
+
+        <div class="android-notif-normal">
+          <div class="notif-head" style="color:#94A3B8; margin-bottom:4px;">
+            <span>Perangkat ini dikelola oleh Amanin</span>
+          </div>
+          <div class="notif-body">PERANGKAT CICILAN AKTIF (AMANIN) — DILARANG DIPERJUALBELIKAN ATAU DIGADAIKAN</div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: Offline Guard Screen -->
+      <div id="viewGuard" class="guard-screen" style="display:none;">
+        <div class="pill">KONEKSI INTERNET DIPERLUKAN</div>
+        <div class="guard-title">Perangkat Offline &gt; 6 Jam</div>
+        <div class="guard-desc">
+          Perangkat ini terdeteksi tidak terhubung ke internet selama lebih dari 6 jam. Silakan aktifkan Wi-Fi atau Data Seluler agar sinkronisasi keamanan Amanin kembali berjalan. Layar ini otomatis tertutup setelah internet aktif.
+        </div>
+
+        <div class="info-card">
+          <div class="card-row">
+            <span class="card-label">Pemilik</span>
+            <span class="card-val">Nasabah Terdaftar (-)</span>
+          </div>
+          <div class="divider"></div>
+          <div class="card-row">
+            <span class="card-label">Durasi Offline</span>
+            <span class="card-val amber" id="uiDur">6 jam 12 menit</span>
+          </div>
+          <div class="card-row">
+            <span class="card-label">Status Wi-Fi</span>
+            <span class="card-val red" id="uiWifi">NONAKTIF</span>
+          </div>
+          <div class="card-row">
+            <span class="card-label">Data Seluler</span>
+            <span class="card-val red" id="uiMob">NONAKTIF</span>
+          </div>
+        </div>
+
+        <button class="btn btn-amber" onclick="openPanel()">Aktifkan Internet (Wi-Fi &amp; Data)</button>
+        <button class="btn btn-slate" onclick="openPanel()">Buka Pengaturan Wi-Fi</button>
+        <button class="btn btn-teal" onclick="checkNow()">Cek Koneksi Sekarang</button>
+
+        <div class="call-link">Butuh bantuan? Hubungi Admin: 0821-1895-4552</div>
+      </div>
+
+      <!-- Simulated Android Internet Panel -->
+      <div id="panelBackdrop" class="panel-backdrop">
+        <div class="panel-sheet">
+          <div class="panel-title">Panel Internet Android</div>
+          <div class="panel-sub">Simulasi Android Settings.Panel.ACTION_INTERNET_CONNECTIVITY</div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-name">Wi-Fi</div>
+              <div class="toggle-hint" id="hintWifi">Mati</div>
+            </div>
+            <div class="switch" id="swWifi" onclick="toggleNet('wifi')"></div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="toggle-name">Data Seluler</div>
+              <div class="toggle-hint" id="hintMob">Nonaktif</div>
+            </div>
+            <div class="switch" id="swMob" onclick="toggleNet('mob')"></div>
+          </div>
+
+          <button class="panel-done" onclick="closePanel()">Selesai</button>
+        </div>
+      </div>
+
+      <div id="toastBanner" class="toast-banner"></div>
+    </div>
+  </div>
+
+  <script>
+    let wifiOn = false;
+    let mobOn = false;
+
+    function switchView(mode) {
+      document.getElementById('viewNotif').style.display = mode === 'notif' ? 'flex' : 'none';
+      document.getElementById('viewGuard').style.display = mode === 'guard' ? 'flex' : 'none';
+      document.getElementById('btnTabNotif').classList.toggle('active', mode === 'notif');
+      document.getElementById('btnTabGuard').classList.toggle('active', mode === 'guard');
+    }
+
+    function openPanel() {
+      document.getElementById('panelBackdrop').classList.add('open');
+    }
+
+    function closePanel() {
+      document.getElementById('panelBackdrop').classList.remove('open');
+      syncUi();
+      if (wifiOn || mobOn) {
+        showToast('Internet terdeteksi aktif! Mengirim telemetry & menutup layar otomatis...');
+      }
+    }
+
+    function toggleNet(kind) {
+      if (kind === 'wifi') {
+        wifiOn = !wifiOn;
+        document.getElementById('swWifi').classList.toggle('on', wifiOn);
+        document.getElementById('hintWifi').textContent = wifiOn ? 'Terhubung ke Wi-Fi' : 'Mati';
+      } else {
+        mobOn = !mobOn;
+        document.getElementById('swMob').classList.toggle('on', mobOn);
+        document.getElementById('hintMob').textContent = mobOn ? '4G LTE Terhubung' : 'Nonaktif';
+      }
+      syncUi();
+    }
+
+    function syncUi() {
+      const wEl = document.getElementById('uiWifi');
+      const mEl = document.getElementById('uiMob');
+      wEl.textContent = wifiOn ? 'AKTIF' : 'NONAKTIF';
+      wEl.className = 'card-val ' + (wifiOn ? 'green' : 'red');
+      mEl.textContent = mobOn ? 'AKTIF' : 'NONAKTIF';
+      mEl.className = 'card-val ' + (mobOn ? 'green' : 'red');
+
+      document.getElementById('statusNet').textContent = (wifiOn || mobOn)
+        ? (wifiOn ? 'Wi-Fi Terhubung' : '4G LTE')
+        : 'Tidak ada internet';
+    }
+
+    function checkNow() {
+      if (wifiOn || mobOn) {
+        showToast('Online terkonfirmasi! Layar offline otomatis tertutup (finish()).');
+      } else {
+        showToast('Belum ada internet. Aktifkan Wi-Fi atau Data Seluler terlebih dahulu.');
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toastBanner');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3200);
+    }
+  </script>
+</body>
+</html>
