@@ -384,7 +384,7 @@ class AndroidManagementService
 
         if ($packageName === 'com.amanin.mdm.locationagent') {
             $entry['autoUpdateMode'] = 'AUTO_UPDATE_HIGH_PRIORITY';
-            $entry['minimumVersionCode'] = 14;
+            $entry['minimumVersionCode'] = 15;
             if ($installType !== 'KIOSK') {
                 $entry['userControlSettings'] = 'USER_CONTROL_DISALLOWED';
             }
