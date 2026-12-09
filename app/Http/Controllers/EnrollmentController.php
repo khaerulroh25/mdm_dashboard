@@ -28,8 +28,6 @@ class EnrollmentController extends Controller
     public function index()
     {
         $user = auth()->user();
-        $branches = Branch::with('enterprise')->where('is_active', true)->orderBy('name')->get();
-        $enterprises = Enterprise::orderByDesc('is_active')->orderBy('name')->get();
         $activeEnterprise = Enterprise::getActiveEnterprise();
 
         $selectedBranch = null;
@@ -38,6 +36,11 @@ class EnrollmentController extends Controller
         if ($user->isBranchScoped() && $user->branch) {
             $selectedBranch = $user->branch->load('enterprise');
             $defaultPolicy = $selectedBranch->getEffectivePolicyId();
+            $branches = collect([$selectedBranch]);
+            $enterprises = collect();
+        } else {
+            $branches = Branch::with('enterprise')->where('is_active', true)->orderBy('name')->get();
+            $enterprises = Enterprise::orderByDesc('is_active')->orderBy('name')->get();
         }
 
         $policies = Policy::where('policy_id', '!=', 'Lunas')->get();
@@ -74,6 +77,21 @@ class EnrollmentController extends Controller
         $user = auth()->user();
         $branchId = $user->isBranchScoped() ? $user->branch_id : ($validated['branch_id'] ?? null);
         $branch = $branchId ? Branch::with('enterprise')->find($branchId) : null;
+
+        if ($branch) {
+            if ($branch->isTrialExpired()) {
+                return back()->with('error', 'Masa Coba Gratis cabang Anda telah berakhir. Silakan hubungi tim Amanin untuk upgrade akun.');
+            }
+            $billing = $branch->getBillingStage();
+            if ($billing['is_restricted'] || $billing['is_suspended']) {
+                $bill = $branch->calculateCurrentBill();
+                return back()->with('error', "Pembuatan QR Enrollment dikunci sementara karena tagihan langganan cabang ({$bill['formatted_total']}) melewati masa tenggang. Silakan konfirmasi pembayaran ke Admin Amanin.");
+            }
+            if ($branch->hasReachedDeviceQuota()) {
+                $used = $branch->activeDevices()->count();
+                return back()->with('error', "Kuota perangkat cabang Anda sudah penuh ({$used}/{$branch->max_devices} perangkat). Lepaskan perangkat uji coba terlebih dahulu atau hubungi tim Amanin untuk menambah kuota.");
+            }
+        }
 
         // Determine target enterprise ID
         $targetEnterpriseId = null;
@@ -112,7 +130,8 @@ class EnrollmentController extends Controller
         }
 
         $additionalData = !empty($tokenMeta) ? json_encode($tokenMeta) : null;
-        $oneTimeOnly = ($ownerPreview !== null);
+        // Enforce single-use QR tokens for quota-limited or trial branches to prevent quota bypass
+        $oneTimeOnly = ($ownerPreview !== null) || ($branch && ($branch->is_trial || $branch->max_devices !== null));
 
         try {
             $token = $this->amapi->createEnrollmentToken(

@@ -94,11 +94,25 @@ class EnterpriseController extends Controller
 
         try {
             $googleEnterprise = $this->amapi->completeEnterpriseSignup($signupUrlName, $enterpriseToken);
-
             $enterpriseId = $googleEnterprise->getName();
-            $displayName = $googleEnterprise->getEnterpriseDisplayName() ?: 'Enterprise Baru';
-            $contactEmail = $googleEnterprise->getContactInfo()?->getDataProtectionOfficerEmail();
-            $contactPhone = $googleEnterprise->getContactInfo()?->getDataProtectionOfficerPhone();
+
+            // Re-fetch full Enterprise resource from Google AMAPI because enterprises.create()
+            // often omits enterpriseDisplayName & contactInfo in its immediate response
+            $fullEnterprise = $googleEnterprise;
+            try {
+                $fullEnterprise = $this->amapi->getEnterpriseDetails($enterpriseId);
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("AMAPI post-signup getEnterpriseDetails failed for {$enterpriseId}: " . $e->getMessage());
+            }
+
+            $contact = $fullEnterprise->getContactInfo();
+            $displayName = $fullEnterprise->getEnterpriseDisplayName()
+                ?: $googleEnterprise->getEnterpriseDisplayName()
+                ?: 'Enterprise Baru';
+            $contactEmail = $contact?->getDataProtectionOfficerEmail()
+                ?: $contact?->getEuRepresentativeEmail();
+            $contactPhone = $contact?->getDataProtectionOfficerPhone()
+                ?: $contact?->getEuRepresentativePhone();
 
             // Set as active if it's the first or user wants it
             $hasExisting = Enterprise::exists();
@@ -112,8 +126,8 @@ class EnterpriseController extends Controller
                     'signup_url_name' => $signupUrlName,
                     'is_active'       => !$hasExisting, // Active if first
                     'metadata'        => [
-                        'enterpriseType' => $googleEnterprise->getEnterpriseType(),
-                        'managedGooglePlayAccountsEnterpriseType' => $googleEnterprise->getManagedGooglePlayAccountsEnterpriseType(),
+                        'enterpriseType' => $fullEnterprise->getEnterpriseType() ?: $googleEnterprise->getEnterpriseType(),
+                        'managedGooglePlayAccountsEnterpriseType' => $fullEnterprise->getManagedGooglePlayAccountsEnterpriseType() ?: $googleEnterprise->getManagedGooglePlayAccountsEnterpriseType(),
                     ],
                 ]
             );
@@ -151,6 +165,47 @@ class EnterpriseController extends Controller
             ->count();
 
         return view('enterprises.show', compact('enterprise', 'policies', 'deviceCount'));
+    }
+
+    /**
+     * Pull latest Enterprise display name & contact info from Google AMAPI.
+     */
+    public function syncDetails($id)
+    {
+        $enterprise = Enterprise::findOrFail($id);
+
+        try {
+            $details = $this->amapi->getEnterpriseDetails($enterprise->enterprise_id);
+            $contact = $details->getContactInfo();
+
+            $displayName = $details->getEnterpriseDisplayName() ?: $enterprise->name;
+            $contactEmail = $contact?->getDataProtectionOfficerEmail()
+                ?: $contact?->getEuRepresentativeEmail()
+                ?: $enterprise->admin_email;
+            $contactPhone = $contact?->getDataProtectionOfficerPhone()
+                ?: $contact?->getEuRepresentativePhone()
+                ?: $enterprise->admin_phone;
+
+            $enterprise->update([
+                'name'        => $displayName,
+                'admin_email' => $contactEmail,
+                'admin_phone' => $contactPhone,
+                'metadata'    => array_merge($enterprise->metadata ?? [], [
+                    'enterpriseType' => $details->getEnterpriseType() ?: ($enterprise->metadata['enterpriseType'] ?? null),
+                    'managedGooglePlayAccountsEnterpriseType' => $details->getManagedGooglePlayAccountsEnterpriseType() ?: ($enterprise->metadata['managedGooglePlayAccountsEnterpriseType'] ?? null),
+                ]),
+            ]);
+
+            AuditLog::log('SYNC_ENTERPRISE_DETAILS', 'Enterprise', $enterprise->enterprise_id, [
+                'name'        => $enterprise->name,
+                'admin_email' => $enterprise->admin_email,
+                'admin_phone' => $enterprise->admin_phone,
+            ]);
+
+            return back()->with('success', "Info Enterprise berhasil disinkronkan dari Google AMAPI: <strong>{$enterprise->name}</strong>.");
+        } catch (Exception $e) {
+            return back()->with('error', 'Gagal menarik detail Enterprise dari Google AMAPI: ' . $e->getMessage());
+        }
     }
 
     /**

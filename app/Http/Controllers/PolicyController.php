@@ -29,6 +29,7 @@ class PolicyController extends Controller
             'factory_reset_disabled', 'wifi_config_disabled', 'install_apps_disabled',
             'allow_untrusted_apps', 'safe_boot_disabled',
             'usb_debugging_disabled', 'usb_file_transfer_disabled',
+            'mobile_networks_config_disabled', 'airplane_mode_disabled',
             'kiosk_status_bar_disabled', 'kiosk_settings_blocked', 'kiosk_navigation_disabled',
             'screen_capture_disabled', 'keyguard_disabled',
             'location_mode', 'play_store_mode',
@@ -70,9 +71,13 @@ class PolicyController extends Controller
             'kiosk_status_bar_disabled' => ['nullable', 'boolean'],
             'kiosk_settings_blocked'    => ['nullable', 'boolean'],
             'kiosk_navigation_disabled' => ['nullable', 'boolean'],
+            'kiosk_power_button_blocked'=> ['nullable', 'boolean'],
+            'add_user_disabled'         => ['nullable', 'boolean'],
+            'mount_physical_media_disabled' => ['nullable', 'boolean'],
+            'lock_screen_message'       => ['nullable', 'string', 'max:200'],
             'screen_capture_disabled'   => ['nullable', 'boolean'],
             'keyguard_disabled'         => ['nullable', 'boolean'],
-            'location_mode'         => ['nullable', 'string', 'in:HIGH_ACCURACY,SENSORS_ONLY,BATTERY_SAVING,OFF'],
+            'location_mode'         => ['nullable', 'string', 'in:LOCATION_ENFORCED,LOCATION_USER_CHOICE,LOCATION_DISABLED,HIGH_ACCURACY,SENSORS_ONLY,BATTERY_SAVING,OFF'],
             'play_store_mode'       => ['nullable', 'string', 'in:WHITELIST,BLACKLIST'],
         ]);
 
@@ -82,18 +87,23 @@ class PolicyController extends Controller
         $usbFileTransferDisabled = $request->boolean('usb_file_transfer_disabled');
         $mobileNetworksConfigDisabled = $request->boolean('mobile_networks_config_disabled');
         $airplaneModeDisabled         = $request->boolean('airplane_mode_disabled');
+        $addUserDisabled              = $request->boolean('add_user_disabled');
+        $mountPhysicalMediaDisabled   = $request->boolean('mount_physical_media_disabled');
+        $lockScreenMessage            = trim((string) $request->input('lock_screen_message', ''));
         $kioskStatusBar = $request->boolean('kiosk_status_bar_disabled');
         $kioskSettings  = $request->boolean('kiosk_settings_blocked');
         $kioskNav       = $request->boolean('kiosk_navigation_disabled');
+        $kioskPower     = $request->boolean('kiosk_power_button_blocked');
         $screenCapture  = $request->boolean('screen_capture_disabled');
         $keyguard       = $request->boolean('keyguard_disabled');
 
         $kioskCustomization = null;
-        if ($kioskStatusBar || $kioskSettings || $kioskNav) {
+        if ($kioskStatusBar || $kioskSettings || $kioskNav || $kioskPower) {
             $kioskCustomization = [
                 'statusBar'            => $kioskStatusBar ? 'NOTIFICATIONS_AND_SYSTEM_INFO_DISABLED' : 'STATUS_BAR_UNSPECIFIED',
                 'deviceSettings'       => $kioskSettings ? 'SETTINGS_ACCESS_BLOCKED' : 'DEVICE_SETTINGS_UNSPECIFIED',
                 'systemNavigation'     => $kioskNav ? 'NAVIGATION_DISABLED' : 'SYSTEM_NAVIGATION_UNSPECIFIED',
+                'powerButtonActions'   => $kioskPower ? 'POWER_BUTTON_BLOCKED' : 'POWER_BUTTON_AVAILABLE',
                 'systemErrorWarnings'  => 'ERROR_AND_WARNINGS_MUTED',
             ];
         }
@@ -114,6 +124,8 @@ class PolicyController extends Controller
             'frpAdminEmails'            => $frpEmails,
             'installAppsDisabled'       => $request->boolean('install_apps_disabled'),
             'safeBootDisabled'          => $request->boolean('safe_boot_disabled'),
+            'addUserDisabled'           => $addUserDisabled,
+            'mountPhysicalMediaDisabled'=> $mountPhysicalMediaDisabled,
             'debuggingFeaturesAllowed'  => !$usbDebuggingDisabled,
             'usbFileTransferDisabled'   => $usbFileTransferDisabled,
             'mobileNetworksConfigDisabled' => $mobileNetworksConfigDisabled,
@@ -144,6 +156,12 @@ class PolicyController extends Controller
 
         if ($kioskCustomization) {
             $policyData['kioskCustomization'] = $kioskCustomization;
+        }
+
+        if ($lockScreenMessage !== '') {
+            $policyData['deviceOwnerLockScreenInfo'] = [
+                'defaultMessage' => $lockScreenMessage,
+            ];
         }
 
         try {
@@ -217,9 +235,13 @@ class PolicyController extends Controller
             'kiosk_status_bar_disabled' => ['nullable', 'boolean'],
             'kiosk_settings_blocked'    => ['nullable', 'boolean'],
             'kiosk_navigation_disabled' => ['nullable', 'boolean'],
+            'kiosk_power_button_blocked'=> ['nullable', 'boolean'],
+            'add_user_disabled'         => ['nullable', 'boolean'],
+            'mount_physical_media_disabled' => ['nullable', 'boolean'],
+            'lock_screen_message'       => ['nullable', 'string', 'max:200'],
             'screen_capture_disabled'   => ['nullable', 'boolean'],
             'keyguard_disabled'         => ['nullable', 'boolean'],
-            'location_mode'         => ['nullable', 'string', 'in:HIGH_ACCURACY,SENSORS_ONLY,BATTERY_SAVING,OFF'],
+            'location_mode'         => ['nullable', 'string', 'in:LOCATION_ENFORCED,LOCATION_USER_CHOICE,LOCATION_DISABLED,HIGH_ACCURACY,SENSORS_ONLY,BATTERY_SAVING,OFF'],
             'play_store_mode'       => ['nullable', 'string', 'in:WHITELIST,BLACKLIST'],
         ]);
 
@@ -229,18 +251,23 @@ class PolicyController extends Controller
         $usbFileTransferDisabled = $request->boolean('usb_file_transfer_disabled');
         $mobileNetworksConfigDisabled = $request->boolean('mobile_networks_config_disabled');
         $airplaneModeDisabled         = $request->boolean('airplane_mode_disabled');
+        $addUserDisabled              = $request->boolean('add_user_disabled');
+        $mountPhysicalMediaDisabled   = $request->boolean('mount_physical_media_disabled');
+        $lockScreenMessage            = trim((string) $request->input('lock_screen_message', ''));
         $kioskStatusBar = $request->boolean('kiosk_status_bar_disabled');
         $kioskSettings  = $request->boolean('kiosk_settings_blocked');
         $kioskNav       = $request->boolean('kiosk_navigation_disabled');
+        $kioskPower     = $request->boolean('kiosk_power_button_blocked');
         $screenCapture  = $request->boolean('screen_capture_disabled');
         $keyguard       = $request->boolean('keyguard_disabled');
 
         $kioskCustomization = null;
-        if ($kioskStatusBar || $kioskSettings || $kioskNav) {
+        if ($kioskStatusBar || $kioskSettings || $kioskNav || $kioskPower) {
             $kioskCustomization = [
                 'statusBar'            => $kioskStatusBar ? 'NOTIFICATIONS_AND_SYSTEM_INFO_DISABLED' : 'STATUS_BAR_UNSPECIFIED',
                 'deviceSettings'       => $kioskSettings ? 'SETTINGS_ACCESS_BLOCKED' : 'DEVICE_SETTINGS_UNSPECIFIED',
                 'systemNavigation'     => $kioskNav ? 'NAVIGATION_DISABLED' : 'SYSTEM_NAVIGATION_UNSPECIFIED',
+                'powerButtonActions'   => $kioskPower ? 'POWER_BUTTON_BLOCKED' : 'POWER_BUTTON_AVAILABLE',
                 'systemErrorWarnings'  => 'ERROR_AND_WARNINGS_MUTED',
             ];
         }
@@ -261,6 +288,8 @@ class PolicyController extends Controller
             'frpAdminEmails'            => $frpEmails,
             'installAppsDisabled'       => $request->boolean('install_apps_disabled'),
             'safeBootDisabled'          => $request->boolean('safe_boot_disabled'),
+            'addUserDisabled'           => $addUserDisabled,
+            'mountPhysicalMediaDisabled'=> $mountPhysicalMediaDisabled,
             'debuggingFeaturesAllowed'  => !$usbDebuggingDisabled,
             'usbFileTransferDisabled'   => $usbFileTransferDisabled,
             'mobileNetworksConfigDisabled' => $mobileNetworksConfigDisabled,
@@ -291,6 +320,12 @@ class PolicyController extends Controller
 
         if ($kioskCustomization) {
             $policyData['kioskCustomization'] = $kioskCustomization;
+        }
+
+        if ($lockScreenMessage !== '') {
+            $policyData['deviceOwnerLockScreenInfo'] = [
+                'defaultMessage' => $lockScreenMessage,
+            ];
         }
 
         try {

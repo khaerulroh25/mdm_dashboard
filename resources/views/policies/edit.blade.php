@@ -110,6 +110,40 @@
                             </div>
                         </div>
 
+                        <!-- Lock Screen Anti-Gadai Banner -->
+                        <div class="col-12">
+                            <div class="p-2 px-3 bg-light rounded-3 border">
+                                <label class="form-label fw-semibold small text-dark d-flex align-items-center justify-content-between mb-1" for="lock_screen_message">
+                                    <span><i class="bi bi-card-text text-teal me-1"></i> Teks Permanen Layar Kunci (Anti-Gadai)</span>
+                                    <span class="badge bg-warning bg-opacity-15 text-dark" style="font-size: 10px;">Lock Screen Info</span>
+                                </label>
+                                <input type="text" class="form-control form-control-sm" name="lock_screen_message" id="lock_screen_message" maxlength="200"
+                                       value="{{ old('lock_screen_message', $policy->raw_policy_json['deviceOwnerLockScreenInfo']['defaultMessage'] ?? '') }}"
+                                       placeholder="PERANGKAT CICILAN AKTIF (AMANIN) — DILARANG DIGADAIKAN">
+                                <div class="text-muted mt-1" style="font-size: 11px;">
+                                    Ditampilkan secara permanen di layar kunci HP dan tidak dapat dihapus oleh pengguna.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="add_user_disabled" value="1" id="add_user_disabled" {{ ($policy->raw_policy_json['addUserDisabled'] ?? false) ? 'checked' : '' }}>
+                                <label class="form-check-label fw-semibold small text-dark" for="add_user_disabled">
+                                    Blokir Tambah Pengguna / Profil Tamu
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="mount_physical_media_disabled" value="1" id="mount_physical_media_disabled" {{ ($policy->raw_policy_json['mountPhysicalMediaDisabled'] ?? false) ? 'checked' : '' }}>
+                                <label class="form-check-label fw-semibold small text-dark" for="mount_physical_media_disabled">
+                                    Blokir SD Card / Media Penyimpanan Fisik
+                                </label>
+                            </div>
+                        </div>
+
                         <div class="col-12 col-md-6">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" name="safe_boot_disabled" value="1" id="safe_boot_disabled" {{ $policy->safe_boot_disabled ? 'checked' : '' }}>
@@ -168,9 +202,12 @@
                             <label for="location_mode" class="form-label small fw-semibold text-dark">Mode Lokasi (GPS)</label>
                             <select name="location_mode" id="location_mode" class="form-select form-select-sm">
                                 <option value="">Default Pengguna</option>
-                                <option value="HIGH_ACCURACY" {{ $policy->location_mode == 'HIGH_ACCURACY' ? 'selected' : '' }}>Paksa HIGH_ACCURACY</option>
-                                <option value="BATTERY_SAVING" {{ $policy->location_mode == 'BATTERY_SAVING' ? 'selected' : '' }}>BATTERY_SAVING</option>
-                                <option value="OFF" {{ $policy->location_mode == 'OFF' ? 'selected' : '' }}>OFF</option>
+                                <option value="LOCATION_ENFORCED" {{ $policy->location_mode == 'LOCATION_ENFORCED' ? 'selected' : '' }}>Paksa Aktif & Kunci GPS (LOCATION_ENFORCED — Android 9+)</option>
+                                <option value="LOCATION_USER_CHOICE" {{ $policy->location_mode == 'LOCATION_USER_CHOICE' ? 'selected' : '' }}>Pilihan Pengguna (LOCATION_USER_CHOICE)</option>
+                                <option value="LOCATION_DISABLED" {{ $policy->location_mode == 'LOCATION_DISABLED' ? 'selected' : '' }}>Matikan & Kunci GPS (LOCATION_DISABLED — Android 9+)</option>
+                                <option value="HIGH_ACCURACY" {{ $policy->location_mode == 'HIGH_ACCURACY' ? 'selected' : '' }}>Paksa HIGH_ACCURACY (Legacy Android 8 ke bawah)</option>
+                                <option value="BATTERY_SAVING" {{ $policy->location_mode == 'BATTERY_SAVING' ? 'selected' : '' }}>BATTERY_SAVING (Legacy)</option>
+                                <option value="OFF" {{ $policy->location_mode == 'OFF' ? 'selected' : '' }}>OFF (Legacy)</option>
                             </select>
                         </div>
 
@@ -244,6 +281,18 @@
                             </div>
                             <div class="text-muted small mt-1" style="font-size: 11px;">
                                 Memblokir tangkapan layar (screenshot) dan perekaman layar HP.
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="kiosk_power_button_blocked" value="1" id="kiosk_power_button_blocked" {{ (($policy->raw_policy_json['kioskCustomization']['powerButtonActions'] ?? '') === 'POWER_BUTTON_BLOCKED') ? 'checked' : '' }}>
+                                <label class="form-check-label fw-semibold small text-dark" for="kiosk_power_button_blocked">
+                                    Blokir Menu Tombol Power (Anti-Matikan Daya)
+                                </label>
+                            </div>
+                            <div class="text-muted small mt-1" style="font-size: 11px;">
+                                Menyembunyikan menu Matikan Daya / Restart saat tombol Power ditekan lama dalam mode Kiosk.
                             </div>
                         </div>
 

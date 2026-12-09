@@ -46,6 +46,8 @@
 
             <!-- Main Page Content -->
             <main class="flex-grow-1 p-3 p-md-4 overflow-y-auto">
+                @include('layouts.partials.trial-banner')
+                @include('layouts.partials.billing-banner')
                 @include('layouts.partials.alerts')
                 @yield('content')
             </main>

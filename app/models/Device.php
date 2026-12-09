@@ -66,6 +66,13 @@ class Device extends Model
         return $this->hasMany(DeviceCommand::class, 'device_id', 'device_id');
     }
 
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(DeviceActivityLog::class, 'device_id', 'device_id')
+            ->orderByDesc('occurred_at')
+            ->orderByDesc('id');
+    }
+
     public function policy(): BelongsTo
     {
         return $this->belongsTo(Policy::class, 'policy_id', 'policy_id');
@@ -635,6 +642,100 @@ class Device extends Model
             'app_name'     => $usage['app_name'] ?? $usage['package_name'],
             'last_time'    => !empty($usage['last_time']) ? $usage['last_time'] : null,
             'updated_at'   => !empty($usage['updated_at']) ? \Carbon\Carbon::parse($usage['updated_at']) : null,
+        ];
+    }
+
+    /**
+     * Get the latest Wi-Fi, mobile data, and internet connectivity status reported by the companion agent.
+     */
+    public function getNetworkStatusAttribute(): ?array
+    {
+        $net = $this->raw_device_data['networkStatus'] ?? null;
+        if (!is_array($net) || empty($net)) {
+            return null;
+        }
+
+        $activeType = strtoupper((string) ($net['active_network_type'] ?? 'UNKNOWN'));
+        $internetAvailable = array_key_exists('internet_available', $net) && $net['internet_available'] !== null
+            ? (bool) $net['internet_available']
+            : ($activeType !== 'NONE');
+
+        $wifiEnabled = array_key_exists('wifi_enabled', $net) && $net['wifi_enabled'] !== null
+            ? (bool) $net['wifi_enabled']
+            : null;
+        $wifiConnected = array_key_exists('wifi_connected', $net) && $net['wifi_connected'] !== null
+            ? (bool) $net['wifi_connected']
+            : ($activeType === 'WIFI');
+        $wifiSsid = !empty($net['wifi_ssid']) ? (string) $net['wifi_ssid'] : null;
+        $wifiRssi = isset($net['wifi_rssi']) && $net['wifi_rssi'] !== null ? (int) $net['wifi_rssi'] : null;
+
+        $wifiSignalLabel = null;
+        if ($wifiRssi !== null) {
+            if ($wifiRssi >= -55) {
+                $wifiSignalLabel = 'Sangat Kuat';
+            } elseif ($wifiRssi >= -67) {
+                $wifiSignalLabel = 'Kuat';
+            } elseif ($wifiRssi >= -78) {
+                $wifiSignalLabel = 'Sedang';
+            } else {
+                $wifiSignalLabel = 'Lemah';
+            }
+        }
+
+        $mobileDataEnabled = array_key_exists('mobile_data_enabled', $net) && $net['mobile_data_enabled'] !== null
+            ? (bool) $net['mobile_data_enabled']
+            : null;
+        $cellType = !empty($net['cellular_network_type']) ? (string) $net['cellular_network_type'] : null;
+        $cellLevel = isset($net['cellular_signal_level']) && $net['cellular_signal_level'] !== null
+            ? (int) $net['cellular_signal_level']
+            : null;
+        $airplaneMode = array_key_exists('airplane_mode', $net) && $net['airplane_mode'] !== null
+            ? (bool) $net['airplane_mode']
+            : null;
+
+        $activeLabel = match ($activeType) {
+            'WIFI'     => 'Wi-Fi' . ($wifiSsid ? " ({$wifiSsid})" : ''),
+            'CELLULAR' => 'Data Seluler' . ($cellType ? " ({$cellType})" : ''),
+            'VPN'      => 'VPN',
+            'ETHERNET' => 'Ethernet',
+            'NONE'     => 'Tidak Ada Koneksi',
+            default    => $internetAvailable ? 'Terhubung' : 'Tidak Terhubung',
+        };
+
+        $shortBadgeLabel = match ($activeType) {
+            'WIFI'     => 'Wi-Fi',
+            'CELLULAR' => $cellType ?: 'Seluler',
+            'VPN'      => 'VPN',
+            'ETHERNET' => 'LAN',
+            'NONE'     => 'No Net',
+            default    => 'Online',
+        };
+
+        $activeIcon = match ($activeType) {
+            'WIFI'     => 'bi-wifi',
+            'CELLULAR' => $cellLevel !== null ? 'bi-reception-' . max(0, min(4, $cellLevel)) : 'bi-reception-4',
+            'VPN'      => 'bi-shield-lock',
+            'ETHERNET' => 'bi-ethernet',
+            'NONE'     => 'bi-wifi-off',
+            default    => 'bi-globe2',
+        };
+
+        return [
+            'internet_available'    => $internetAvailable,
+            'active_network_type'   => $activeType,
+            'active_network_label'  => $activeLabel,
+            'short_badge_label'     => $shortBadgeLabel,
+            'active_network_icon'   => $activeIcon,
+            'wifi_enabled'          => $wifiEnabled,
+            'wifi_connected'        => $wifiConnected,
+            'wifi_ssid'             => $wifiSsid,
+            'wifi_rssi'             => $wifiRssi,
+            'wifi_signal_label'     => $wifiSignalLabel,
+            'mobile_data_enabled'   => $mobileDataEnabled,
+            'cellular_network_type' => $cellType,
+            'cellular_signal_level' => $cellLevel,
+            'airplane_mode'         => $airplaneMode,
+            'updated_at'            => !empty($net['updated_at']) ? \Carbon\Carbon::parse($net['updated_at']) : null,
         ];
     }
 }

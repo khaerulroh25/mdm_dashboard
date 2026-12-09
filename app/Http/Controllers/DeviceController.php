@@ -96,7 +96,9 @@ class DeviceController extends Controller
                          ->paginate(15)
                          ->withQueryString();
         $policies = Policy::select('id', 'name', 'policy_id')->where('policy_id', '!=', 'Lunas')->get();
-        $branches = Branch::orderBy('name')->get();
+        $branches = $user->isBranchScoped()
+            ? ($user->branch ? collect([$user->branch]) : collect())
+            : Branch::orderBy('name')->get();
 
         $activeCount = (clone $countBaseQuery)->where('state', '!=', 'DELETED')->where('policy_id', '!=', 'Lunas')->count();
         $lunasCount = (clone $countBaseQuery)->where('state', '!=', 'DELETED')->where('policy_id', 'Lunas')->count();
@@ -167,7 +169,9 @@ class DeviceController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        $branches = Branch::where('is_active', true)->orderBy('name')->get();
+        $branches = $user->isBranchScoped()
+            ? ($user->branch ? collect([$user->branch]) : collect())
+            : Branch::where('is_active', true)->orderBy('name')->get();
         $currentBranch = $selectedBranchId ? Branch::find($selectedBranchId) : null;
 
         return view('devices.offline-alerts', compact(
@@ -195,10 +199,15 @@ class DeviceController extends Controller
             abort(403, 'Anda tidak memiliki akses ke perangkat dari cabang lain.');
         }
 
+        $user = auth()->user();
         $allPolicies = Policy::select('id', 'name', 'policy_id')->where('policy_id', '!=', 'Lunas')->get();
-        $branches = Branch::where('is_active', true)->orderBy('name')->get();
+        $branches = $user->isBranchScoped()
+            ? ($user->branch ? collect([$user->branch]) : collect())
+            : Branch::where('is_active', true)->orderBy('name')->get();
 
-        return view('devices.show', compact('device', 'allPolicies', 'branches'));
+        $activityLogs = $device->activityLogs()->limit(60)->get();
+
+        return view('devices.show', compact('device', 'allPolicies', 'branches', 'activityLogs'));
     }
 
     /**
@@ -244,6 +253,14 @@ class DeviceController extends Controller
         IssueDeviceCommandJob::dispatch($command->id);
 
         AuditLog::log("DISPATCH_{$commandType}", 'Device', $device->device_id, $params);
+        app(\App\Services\DeviceActivityLogger::class)->logAdminAction(
+            $device,
+            'COMMAND_SENT',
+            "Perintah Remote: {$commandType}",
+            "Perintah {$commandType} dikirim ke perangkat melalui Google AMAPI.",
+            in_array($commandType, ['LOCK', 'START_LOST_MODE'], true) ? 'warning' : 'info',
+            ['command_type' => $commandType]
+        );
 
         return back()->with('success', "Perintah <strong>{$commandType}</strong> berhasil dijadwalkan dan sedang dikirim ke perangkat.");
     }
@@ -269,6 +286,14 @@ class DeviceController extends Controller
             $device->update(['policy_id' => $validated['policy_id']]);
 
             AuditLog::log('UPDATE_DEVICE_POLICY', 'Device', $device->device_id, ['new_policy' => $validated['policy_id']]);
+            app(\App\Services\DeviceActivityLogger::class)->logAdminAction(
+                $device,
+                'POLICY_CHANGED',
+                "Policy Diubah ke {$validated['policy_id']}",
+                "Kebijakan perangkat diperbarui secara manual.",
+                $validated['policy_id'] === 'Gagal_bayar' ? 'danger' : 'info',
+                ['new_policy' => $validated['policy_id']]
+            );
 
             return back()->with('success', "Policy perangkat berhasil diubah menjadi <strong>{$validated['policy_id']}</strong>.");
 
@@ -306,6 +331,14 @@ class DeviceController extends Controller
                 'locked_by' => auth()->user()->name ?? auth()->user()->username ?? auth()->user()->email,
                 'branch'    => $device->branch?->name ?? 'Pusat',
             ]);
+            app(\App\Services\DeviceActivityLogger::class)->logAdminAction(
+                $device,
+                'POLICY_CHANGED',
+                'Perangkat Dikunci (Mode Gagal Bayar)',
+                'Layar perangkat dikunci ke mode peringatan tagihan.',
+                'danger',
+                ['new_policy' => 'Gagal_bayar']
+            );
 
             return redirect()->route('devices.show', $device->id)
                 ->with('warning', "Perangkat berhasil <strong>Dikunci (Gagal Bayar)</strong>. Layar perangkat telah dibatasi ke mode peringatan tagihan.");
@@ -340,6 +373,14 @@ class DeviceController extends Controller
                 'unlocked_by' => auth()->user()->name ?? auth()->user()->username ?? auth()->user()->email,
                 'branch'      => $device->branch?->name ?? 'Pusat',
             ]);
+            app(\App\Services\DeviceActivityLogger::class)->logAdminAction(
+                $device,
+                'POLICY_CHANGED',
+                'Kunci Perangkat Dibuka (Mode Kiosk)',
+                'Kebijakan dikembalikan ke Mode Kiosk normal.',
+                'success',
+                ['new_policy' => 'Mode_kiosk']
+            );
 
             return redirect()->route('devices.show', $device->id)
                 ->with('success', "Kunci perangkat berhasil <strong>Dibuka</strong>. Kebijakan perangkat telah dikembalikan ke <strong>Mode Kiosk Normal</strong>.");
@@ -408,6 +449,14 @@ class DeviceController extends Controller
                 'released_by' => auth()->user()->name ?? auth()->user()->username ?? auth()->user()->email,
                 'branch'      => $device->branch?->name ?? 'Pusat',
             ]);
+            app(\App\Services\DeviceActivityLogger::class)->logAdminAction(
+                $device,
+                'POLICY_CHANGED',
+                'Perangkat Dilepas (Status Lunas)',
+                'Seluruh pembatasan cicilan dilepaskan permanen.',
+                'success',
+                ['new_policy' => 'Lunas']
+            );
 
             return redirect()->route('devices.show', $device->id)
                 ->with('success', "Perangkat nasabah berhasil dilepaskan dengan status <strong>Lunas</strong>. Semua pembatasan operasional dan pelacakan telah dinonaktifkan tanpa menghapus data ponsel.");
@@ -446,6 +495,14 @@ class DeviceController extends Controller
                 'restored_by' => auth()->user()->name ?? auth()->user()->username ?? auth()->user()->email,
                 'branch'      => $device->branch?->name ?? 'Pusat',
             ]);
+            app(\App\Services\DeviceActivityLogger::class)->logAdminAction(
+                $device,
+                'POLICY_CHANGED',
+                'Dikembalikan ke Status Cicilan (Mode Kiosk)',
+                'Proteksi cicilan diaktifkan kembali.',
+                'warning',
+                ['new_policy' => 'Mode_kiosk']
+            );
 
             return redirect()->route('devices.show', $device->id)
                 ->with('success', "Perangkat nasabah berhasil dikembalikan ke <strong>Status Cicilan Aktif (Mode Kiosk)</strong>. Kebijakan proteksi dan pelacakan MDM telah diaktifkan kembali.");
@@ -517,9 +574,24 @@ class DeviceController extends Controller
      */
     public function sync()
     {
+        $user = auth()->user();
+
+        if ($user && $user->isBranchScoped()) {
+            $throttleKey = 'branch-sync:' . $user->id;
+            if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($throttleKey, 1)) {
+                $seconds = \Illuminate\Support\Facades\RateLimiter::availableIn($throttleKey);
+                return back()->with('error', "Sinkronisasi baru saja dilakukan. Silakan tunggu {$seconds} detik sebelum sinkronisasi ulang.");
+            }
+            \Illuminate\Support\Facades\RateLimiter::hit($throttleKey, 60);
+        }
+
         $result = $this->syncService->syncAll();
 
         if ($result['success']) {
+            if ($user && $user->isBranchScoped()) {
+                $branchCount = Device::forUser($user)->where('state', '!=', 'DELETED')->count();
+                return back()->with('success', "Sinkronisasi berhasil! Saat ini terdapat <strong>{$branchCount}</strong> perangkat aktif di cabang Anda.");
+            }
             $count = $result['synced_count'];
             $polCount = $result['policies_synced'] ?? 0;
             return back()->with('success', "Sinkronisasi berhasil! <strong>{$count}</strong> perangkat dan <strong>{$polCount}</strong> policy telah diperbarui dari Google AMAPI.");

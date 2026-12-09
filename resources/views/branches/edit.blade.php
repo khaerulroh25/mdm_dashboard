@@ -132,6 +132,81 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Kuota Perangkat & Status Trial Dinamis -->
+                            <div class="col-12">
+                                <div class="bg-white p-3 rounded-3 border">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <div class="form-check form-switch mb-0">
+                                            <input class="form-check-input" type="checkbox" name="is_trial" value="1" id="is_trial" {{ old('is_trial', $branch->is_trial) ? 'checked' : '' }}>
+                                            <label class="form-check-label fw-semibold small text-dark" for="is_trial">
+                                                Mode Coba Gratis (Trial)
+                                            </label>
+                                        </div>
+                                        @if($branch->is_trial)
+                                            <span class="badge {{ $branch->isTrialExpired() ? 'bg-danger' : 'bg-warning text-dark' }}" style="font-size: 10px;">
+                                                {{ $branch->isTrialExpired() ? 'EXPIRED' : 'Sisa ' . $branch->trialDaysRemaining() . ' Hari' }}
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <div class="row g-2 mt-1">
+                                        <div class="col-12 col-md-6">
+                                            <label for="max_devices" class="form-label small fw-semibold text-secondary mb-1">Kuota Maksimal Perangkat</label>
+                                            <input type="number" name="max_devices" id="max_devices" min="1" max="10000"
+                                                class="form-control form-control-sm font-mono @error('max_devices') is-invalid @enderror"
+                                                value="{{ old('max_devices', $branch->max_devices) }}"
+                                                placeholder="Kosongkan = Tidak Terbatas">
+                                            <div class="form-text" style="font-size: 11px;">Kosongkan untuk kuota tak terbatas (Unlimited).</div>
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label for="trial_ends_at" class="form-label small fw-semibold text-secondary mb-1">Tanggal Berakhir Trial</label>
+                                            <input type="date" name="trial_ends_at" id="trial_ends_at"
+                                                class="form-control form-control-sm font-mono @error('trial_ends_at') is-invalid @enderror"
+                                                value="{{ old('trial_ends_at', $branch->trial_ends_at?->timezone('Asia/Jakarta')->format('Y-m-d')) }}">
+                                            <div class="form-text" style="font-size: 11px;">Hanya berlaku jika Mode Coba Gratis aktif.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pengaturan Tagihan Langganan Cabang -->
+                            <div class="col-12">
+                                <div class="bg-white p-3 rounded-3 border">
+                                    <div class="fw-semibold small text-dark mb-2">
+                                        <i class="bi bi-cash-coin text-teal me-1"></i> Pengaturan Tagihan &amp; Jatuh Tempo Langganan
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-12 col-md-6">
+                                            <label for="billing_type" class="form-label small fw-semibold text-secondary mb-1">Skema Tagihan</label>
+                                            <select name="billing_type" id="billing_type" class="form-select form-select-sm">
+                                                <option value="per_device" {{ old('billing_type', $branch->billing_type ?? 'per_device') === 'per_device' ? 'selected' : '' }}>Per Perangkat Aktif (Default Rp {{ number_format($billingConfig['price_per_device'] ?? 20000, 0, ',', '.') }}/HP)</option>
+                                                <option value="flat" {{ old('billing_type', $branch->billing_type) === 'flat' ? 'selected' : '' }}>Paket Bulanan Flat</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label for="billing_price" class="form-label small fw-semibold text-secondary mb-1">Tarif Kustom (Rp, Opsional)</label>
+                                            <input type="number" name="billing_price" id="billing_price" min="0" step="1000"
+                                                class="form-control form-control-sm font-mono"
+                                                value="{{ old('billing_price', $branch->billing_price) }}"
+                                                placeholder="Kosongkan = Default Rp {{ number_format($billingConfig['price_per_device'] ?? 20000, 0, ',', '.') }}">
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label for="subscription_ends_at" class="form-label small fw-semibold text-secondary mb-1">Tanggal Jatuh Tempo Langganan</label>
+                                            <input type="date" name="subscription_ends_at" id="subscription_ends_at"
+                                                class="form-control form-control-sm font-mono"
+                                                value="{{ old('subscription_ends_at', $branch->subscription_ends_at?->timezone('Asia/Jakarta')->format('Y-m-d')) }}">
+                                            <div class="form-text" style="font-size: 11px;">Kosongkan jika belum memulai siklus penagihan.</div>
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label for="billing_grace_days" class="form-label small fw-semibold text-secondary mb-1">Masa Tenggang Kustom (Hari)</label>
+                                            <input type="number" name="billing_grace_days" id="billing_grace_days" min="0" max="30"
+                                                class="form-control form-control-sm font-mono"
+                                                value="{{ old('billing_grace_days', $branch->billing_grace_days) }}"
+                                                placeholder="Kosongkan = Default {{ $billingConfig['grace_days'] ?? 3 }} hari">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -164,6 +239,39 @@
                                     Kelola User
                                 </a>
                             </div>
+
+                            @php
+                                $editBill = $branch->calculateCurrentBill($branch->billable_devices_count ?? null);
+                                $editStage = $branch->getBillingStage();
+                            @endphp
+                            <div class="bg-white p-3 rounded-3 border mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="text-secondary small fw-semibold">Estimasi Tagihan Bulanan</span>
+                                    <span class="badge bg-teal-subtle text-teal border border-teal-subtle" style="font-size: 10px;">{{ $editStage['label'] }}</span>
+                                </div>
+                                <h4 class="fw-bold text-teal font-mono mb-1">{{ $editBill['formatted_total'] }}</h4>
+                                <div class="text-muted small">{{ $editBill['devices_count'] }} HP aktif (non-Lunas) × {{ $editBill['formatted_unit'] }}</div>
+                            </div>
+
+                            @if($branch->payments && $branch->payments->count() > 0)
+                            <div class="bg-white p-3 rounded-3 border">
+                                <div class="fw-bold small text-dark mb-2"><i class="bi bi-receipt text-teal me-1"></i> Riwayat Pembayaran Terakhir</div>
+                                <div class="d-flex flex-column gap-2">
+                                    @foreach($branch->payments->take(5) as $pay)
+                                    <div class="border-bottom pb-2 d-flex justify-content-between align-items-center small">
+                                        <div>
+                                            <div class="font-mono fw-semibold text-dark">{{ $pay->invoice_number }}</div>
+                                            <div class="text-muted" style="font-size: 11px;">{{ $pay->paid_at?->timezone('Asia/Jakarta')->format('d M Y') }} • {{ $pay->payment_method }}</div>
+                                        </div>
+                                        <div class="text-end">
+                                            <div class="font-mono fw-bold text-success">Rp {{ number_format($pay->total_amount, 0, ',', '.') }}</div>
+                                            <div class="text-muted" style="font-size: 10.5px;">s/d {{ $pay->period_end?->timezone('Asia/Jakarta')->format('d M Y') }}</div>
+                                        </div>
+                                    </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                            @endif
                         </div>
 
                         <div class="alert alert-light border rounded-3 p-3 mt-3 mb-0 d-flex align-items-center gap-3">

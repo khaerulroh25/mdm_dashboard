@@ -267,6 +267,59 @@ class AndroidManagementService
     }
 
     /**
+     * Update only locationMode on an existing policy using updateMask
+     * so no other policy fields (applications, restrictions, kiosk settings) are modified.
+     */
+    public function updatePolicyLocationMode(string $policyId, string $locationMode): Policy
+    {
+        $policyName = $this->formatPolicyName($policyId);
+        $policy = new Policy([
+            'locationMode' => $locationMode,
+        ]);
+
+        return $this->service->enterprises_policies->patch($policyName, $policy, [
+            'updateMask' => 'locationMode',
+        ]);
+    }
+
+    /**
+     * Update only cellular/network reset & airplane mode protection fields using updateMask
+     * so no other policy fields (applications, locationMode, FRP, kiosk settings) are modified.
+     */
+    public function updatePolicyNetworkProtection(
+        string $policyId,
+        bool $mobileNetworksConfigDisabled,
+        bool $airplaneModeDisabled
+    ): Policy {
+        $policyName = $this->formatPolicyName($policyId);
+        $policy = new Policy([
+            'mobileNetworksConfigDisabled' => $mobileNetworksConfigDisabled,
+            'networkResetDisabled'         => $mobileNetworksConfigDisabled,
+            'deviceRadioState'             => [
+                'airplaneModeState' => $airplaneModeDisabled ? 'AIRPLANE_MODE_DISABLED' : 'AIRPLANE_MODE_USER_CHOICE',
+            ],
+        ]);
+
+        return $this->service->enterprises_policies->patch($policyName, $policy, [
+            'updateMask' => 'mobileNetworksConfigDisabled,networkResetDisabled,deviceRadioState.airplaneModeState',
+        ]);
+    }
+
+    /**
+     * Partially patch specific policy hardening fields using an explicit updateMask
+     * so all other policy fields (applications, locationMode, FRP, etc.) remain untouched.
+     */
+    public function patchPolicyFields(string $policyId, array $fields, array $updateMask): Policy
+    {
+        $policyName = $this->formatPolicyName($policyId);
+        $policy = new Policy($fields);
+
+        return $this->service->enterprises_policies->patch($policyName, $policy, [
+            'updateMask' => implode(',', $updateMask),
+        ]);
+    }
+
+    /**
      * Create or patch an existing policy with array config while preserving existing applications
      * and ensuring statusReportingSettings is always active.
      */

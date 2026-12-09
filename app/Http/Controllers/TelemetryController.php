@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Device;
+use App\Services\DeviceActivityLogger;
 
 class TelemetryController extends Controller
 {
@@ -26,18 +27,35 @@ class TelemetryController extends Controller
         \Illuminate\Support\Facades\Log::info('TELEMETRY_PAYLOAD: ' . json_encode($request->all()));
 
         $validated = $request->validate([
-            'latitude'       => ['required', 'numeric', 'between:-90,90'],
-            'longitude'      => ['required', 'numeric', 'between:-180,180'],
-            'accuracy'       => ['nullable', 'numeric', 'min:0'],
-            'android_id'     => ['nullable', 'string', 'max:100'],
-            'device_code'    => ['nullable', 'string', 'max:150'],
-            'phone_numbers'  => ['nullable', 'array'],
-            'hardware_model'   => ['nullable', 'string', 'max:150'],
-            'brand'            => ['nullable', 'string', 'max:100'],
-            'battery_level'    => ['nullable', 'numeric', 'between:0,100'],
-            'last_app_package' => ['nullable', 'string', 'max:150'],
-            'last_app_name'    => ['nullable', 'string', 'max:150'],
-            'last_app_time'    => ['nullable', 'string', 'max:100'],
+            'latitude'                    => ['required', 'numeric', 'between:-90,90'],
+            'longitude'                   => ['required', 'numeric', 'between:-180,180'],
+            'accuracy'                    => ['nullable', 'numeric', 'min:0'],
+            'android_id'                  => ['nullable', 'string', 'max:100'],
+            'device_code'                 => ['nullable', 'string', 'max:150'],
+            'phone_numbers'               => ['nullable', 'array'],
+            'hardware_model'              => ['nullable', 'string', 'max:150'],
+            'brand'                       => ['nullable', 'string', 'max:100'],
+            'battery_level'               => ['nullable', 'numeric', 'between:0,100'],
+            'last_app_package'            => ['nullable', 'string', 'max:150'],
+            'last_app_name'               => ['nullable', 'string', 'max:150'],
+            'last_app_time'               => ['nullable', 'string', 'max:100'],
+            // Network & connectivity telemetry (optional, backward-compatible with older APK versions)
+            'internet_available'          => ['nullable', 'boolean'],
+            'active_network_type'         => ['nullable', 'string', 'max:30'],
+            'wifi_enabled'                => ['nullable', 'boolean'],
+            'wifi_connected'              => ['nullable', 'boolean'],
+            'wifi_ssid'                   => ['nullable', 'string', 'max:100'],
+            'wifi_rssi'                   => ['nullable', 'integer', 'between:-127,0'],
+            'mobile_data_enabled'         => ['nullable', 'boolean'],
+            'cellular_network_type'       => ['nullable', 'string', 'max:30'],
+            'cellular_signal_level'       => ['nullable', 'integer', 'between:0,4'],
+            'airplane_mode'               => ['nullable', 'boolean'],
+            // Buffered offline events collected locally while device had no internet
+            'offline_events'              => ['nullable', 'array', 'max:50'],
+            'offline_events.*.event_type' => ['required_with:offline_events', 'string', 'max:60'],
+            'offline_events.*.occurred_at'=> ['required_with:offline_events', 'string', 'max:60'],
+            'offline_events.*.details'    => ['nullable', 'string', 'max:255'],
+            'offline_events.*.metadata'   => ['nullable', 'array'],
         ]);
 
         $lat = (float) $validated['latitude'];
@@ -87,9 +105,109 @@ class TelemetryController extends Controller
             }
         }
 
-        // Update telemetry data in raw_device_data (battery & last used app)
+        // Capture previous state before updating for activity diffing
+        $activityLogger = app(DeviceActivityLogger::class);
         $raw = $device->raw_device_data ?? [];
+        $previousTelemetrySims = isset($raw['lastTelemetrySims']) && is_array($raw['lastTelemetrySims'])
+            ? $raw['lastTelemetrySims']
+            : $activityLogger->normalizePhoneList($device->detected_phone_numbers);
+        $prevLat = $device->latitude;
+        $prevLng = $device->longitude;
+        $prevAppPackage = $raw['lastAppUsage']['package_name'] ?? null;
+        $prevNetworkStatus = is_array($raw['networkStatus'] ?? null) ? $raw['networkStatus'] : null;
+
+        // Normalize incoming network & connectivity telemetry if provided
+        $networkPayloadKeys = [
+            'internet_available',
+            'active_network_type',
+            'wifi_enabled',
+            'wifi_connected',
+            'wifi_ssid',
+            'wifi_rssi',
+            'mobile_data_enabled',
+            'cellular_network_type',
+            'cellular_signal_level',
+            'airplane_mode',
+        ];
+        $hasNetworkTelemetry = false;
+        foreach ($networkPayloadKeys as $netKey) {
+            if (array_key_exists($netKey, $validated) && $validated[$netKey] !== null) {
+                $hasNetworkTelemetry = true;
+                break;
+            }
+        }
+
+        $normalizedNetwork = null;
+        if ($hasNetworkTelemetry) {
+            $rawSsid = isset($validated['wifi_ssid']) ? trim($validated['wifi_ssid'], " \t\n\r\0\x0B\"") : null;
+            if ($rawSsid === '' || strcasecmp((string) $rawSsid, '<unknown ssid>') === 0) {
+                $rawSsid = null;
+            }
+
+            $activeType = !empty($validated['active_network_type'])
+                ? strtoupper(trim($validated['active_network_type']))
+                : null;
+            if (!$activeType) {
+                if (!empty($validated['wifi_connected'])) {
+                    $activeType = 'WIFI';
+                } elseif (!empty($validated['mobile_data_enabled'])) {
+                    $activeType = 'CELLULAR';
+                } elseif (array_key_exists('internet_available', $validated) && $validated['internet_available'] === false) {
+                    $activeType = 'NONE';
+                } else {
+                    $activeType = 'UNKNOWN';
+                }
+            }
+
+            $normalizedNetwork = [
+                'internet_available'    => array_key_exists('internet_available', $validated) && $validated['internet_available'] !== null
+                    ? (bool) $validated['internet_available']
+                    : true,
+                'active_network_type'   => $activeType,
+                'wifi_enabled'          => array_key_exists('wifi_enabled', $validated) && $validated['wifi_enabled'] !== null
+                    ? (bool) $validated['wifi_enabled']
+                    : null,
+                'wifi_connected'        => array_key_exists('wifi_connected', $validated) && $validated['wifi_connected'] !== null
+                    ? (bool) $validated['wifi_connected']
+                    : ($activeType === 'WIFI' ? true : null),
+                'wifi_ssid'             => $rawSsid,
+                'wifi_rssi'             => isset($validated['wifi_rssi']) ? (int) $validated['wifi_rssi'] : null,
+                'mobile_data_enabled'   => array_key_exists('mobile_data_enabled', $validated) && $validated['mobile_data_enabled'] !== null
+                    ? (bool) $validated['mobile_data_enabled']
+                    : null,
+                'cellular_network_type' => !empty($validated['cellular_network_type']) ? strtoupper(trim($validated['cellular_network_type'])) : null,
+                'cellular_signal_level' => isset($validated['cellular_signal_level']) ? (int) $validated['cellular_signal_level'] : null,
+                'airplane_mode'         => array_key_exists('airplane_mode', $validated) && $validated['airplane_mode'] !== null
+                    ? (bool) $validated['airplane_mode']
+                    : null,
+                'updated_at'            => now()->toIso8601ZuluString(),
+            ];
+        }
+
+        // Record structured device activities (SIM removal/change, network changes, low battery, location, app, offline events)
+        $offlineEventsProcessed = $activityLogger->logFromTelemetry(
+            $device,
+            $validated,
+            $previousTelemetrySims,
+            $prevLat,
+            $prevLng,
+            $prevAppPackage,
+            $prevNetworkStatus,
+            $normalizedNetwork
+        );
+
+        // Update telemetry data in raw_device_data (battery, last used app, networkStatus, & last telemetry SIMs)
         $rawUpdated = false;
+        $incomingNormalizedSims = $activityLogger->normalizePhoneList($phoneNumbers);
+        if (($raw['lastTelemetrySims'] ?? null) !== $incomingNormalizedSims) {
+            $raw['lastTelemetrySims'] = $incomingNormalizedSims;
+            $rawUpdated = true;
+        }
+
+        if ($normalizedNetwork !== null) {
+            $raw['networkStatus'] = $normalizedNetwork;
+            $rawUpdated = true;
+        }
 
         if (isset($validated['battery_level']) && $validated['battery_level'] !== null) {
             $events = $raw['powerManagementEvents'] ?? [];
@@ -123,18 +241,20 @@ class TelemetryController extends Controller
         $isLocked = in_array($device->policy_id, ['Gagal_bayar', 'lock_device'], true);
 
         return response()->json([
-            'success'        => true,
-            'matched'        => true,
-            'device_id'      => $device->short_id,
-            'owner_name'     => $device->owner->nama ?? 'Nasabah Terdaftar',
-            'member_id'      => $device->owner->id_anggota ?? '-',
-            'model'          => $device->human_model_name,
-            'policy_id'      => $device->policy_id ?? 'Mode_kiosk',
-            'is_locked'      => $isLocked,
-            'branch_name'    => $device->branch?->name ?? 'Cabang Rengasdengklok',
-            'branch_phone'   => $device->branch?->contact_phone ?: '0821-1895-4552',
-            'branch_address' => $device->branch?->address ?? 'Rengasdengklok, Karawang',
-            'updated_at'     => now()->timezone('Asia/Jakarta')->format('d M Y, H:i:s') . ' WIB',
+            'success'                 => true,
+            'matched'                 => true,
+            'device_id'               => $device->short_id,
+            'owner_name'              => $device->owner->nama ?? 'Nasabah Terdaftar',
+            'member_id'               => $device->owner->id_anggota ?? '-',
+            'model'                   => $device->human_model_name,
+            'policy_id'               => $device->policy_id ?? 'Mode_kiosk',
+            'is_locked'               => $isLocked,
+            'branch_name'             => $device->branch?->name ?? 'Cabang Rengasdengklok',
+            'branch_phone'            => $device->branch?->contact_phone ?: '0821-1895-4552',
+            'branch_address'          => $device->branch?->address ?? 'Rengasdengklok, Karawang',
+            'network_status_recorded' => $hasNetworkTelemetry,
+            'offline_events_processed'=> $offlineEventsProcessed,
+            'updated_at'              => now()->timezone('Asia/Jakarta')->format('d M Y, H:i:s') . ' WIB',
         ]);
     }
 

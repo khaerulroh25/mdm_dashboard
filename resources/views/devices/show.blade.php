@@ -290,6 +290,82 @@
                                 </td>
                             </tr>
                             <tr>
+                                <th class="text-secondary fw-normal">Status Jaringan & Internet</th>
+                                <td>
+                                    @php
+                                        $netStatus = $device->network_status;
+                                    @endphp
+                                    @if($netStatus)
+                                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                                            {{-- Status Internet & Jalur Aktif --}}
+                                            @if($netStatus['internet_available'])
+                                                <span class="badge bg-success bg-opacity-10 text-success border border-success-subtle font-mono">
+                                                    <i class="bi {{ $netStatus['active_network_icon'] }} me-1"></i>Internet Tersedia • {{ $netStatus['active_network_label'] }}
+                                                </span>
+                                            @else
+                                                <span class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle font-mono">
+                                                    <i class="bi bi-wifi-off me-1"></i>Tidak Ada Internet ({{ $netStatus['active_network_label'] }})
+                                                </span>
+                                            @endif
+
+                                            {{-- Status Toggle Wi-Fi --}}
+                                            @if($netStatus['wifi_enabled'] !== null)
+                                                @if($netStatus['wifi_enabled'])
+                                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle font-mono"
+                                                          title="{{ $netStatus['wifi_rssi'] !== null ? 'Kekuatan Sinyal: ' . $netStatus['wifi_rssi'] . ' dBm (' . $netStatus['wifi_signal_label'] . ')' : 'Wi-Fi Aktif' }}">
+                                                        <i class="bi bi-wifi me-1"></i>Wi-Fi: ON
+                                                        @if($netStatus['wifi_ssid'])
+                                                            ({{ $netStatus['wifi_ssid'] }})
+                                                        @endif
+                                                        @if($netStatus['wifi_signal_label'])
+                                                            • {{ $netStatus['wifi_signal_label'] }}
+                                                        @endif
+                                                    </span>
+                                                @else
+                                                    <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary-subtle font-mono">
+                                                        <i class="bi bi-wifi-off me-1"></i>Wi-Fi: OFF
+                                                    </span>
+                                                @endif
+                                            @endif
+
+                                            {{-- Status Toggle Data Seluler --}}
+                                            @if($netStatus['mobile_data_enabled'] !== null)
+                                                @if($netStatus['mobile_data_enabled'])
+                                                    <span class="badge bg-teal-subtle text-teal border border-teal-subtle font-mono">
+                                                        <i class="bi {{ $netStatus['cellular_signal_level'] !== null ? 'bi-reception-' . max(0, min(4, $netStatus['cellular_signal_level'])) : 'bi-reception-4' }} me-1"></i>Data Seluler: ON
+                                                        @if($netStatus['cellular_network_type'])
+                                                            ({{ $netStatus['cellular_network_type'] }})
+                                                        @endif
+                                                    </span>
+                                                @else
+                                                    <span class="badge bg-warning bg-opacity-15 text-dark border border-warning-subtle font-mono">
+                                                        <i class="bi bi-reception-0 me-1"></i>Data Seluler: OFF
+                                                    </span>
+                                                @endif
+                                            @endif
+
+                                            {{-- Indikator Mode Pesawat --}}
+                                            @if($netStatus['airplane_mode'] === true)
+                                                <span class="badge bg-danger text-white font-mono">
+                                                    <i class="bi bi-airplane-fill me-1"></i>Mode Pesawat: ON
+                                                </span>
+                                            @endif
+                                        </div>
+                                        @if($netStatus['updated_at'])
+                                            <div class="text-muted small mt-1">
+                                                <i class="bi bi-clock-history me-1"></i>Status jaringan terakhir:
+                                                <span class="fw-semibold text-dark font-mono">{{ $netStatus['updated_at']->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i:s') }} WIB</span>
+                                                <span class="text-secondary ms-1">({{ $netStatus['updated_at']->diffForHumans() }})</span>
+                                            </div>
+                                        @endif
+                                    @else
+                                        <span class="text-muted small fst-italic">
+                                            <i class="bi bi-router me-1"></i>Menunggu data status Wi-Fi & koneksi dari Aplikasi Agen (tersedia pada versi APK terbaru)
+                                        </span>
+                                    @endif
+                                </td>
+                            </tr>
+                            <tr>
                                 <th class="text-secondary fw-normal">Status Daya & Baterai</th>
                                 <td>
                                     @if($device->battery_level !== null)
@@ -598,6 +674,178 @@
                 <div class="fw-semibold text-dark mb-1">Titik Koordinat GPS Belum Masuk</div>
                 <p class="small text-secondary mb-0 mx-auto" style="max-width: 620px;">
                     Pastikan aplikasi <strong>Amanin Location Service (<code>com.amanin.mdm.locationagent</code>)</strong> sudah diunggah ke tab <strong>Aplikasi Pribadi (Private Apps)</strong> dan dipasang sebagai <code>FORCE_INSTALLED</code> pada Policy perangkat ini.
+                </p>
+            </div>
+        @endif
+    </div>
+</div>
+
+<!-- Device Activity Log Timeline Card -->
+<div class="card card-mdm border-0 overflow-hidden mb-4" id="device-activity-log">
+    <div class="card-header bg-white py-3 px-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <h6 class="fw-bold mb-0 text-dark">
+                <i class="bi bi-activity text-teal me-2"></i>Log Aktivitas Perangkat
+            </h6>
+            <span class="badge bg-teal-subtle text-teal border border-teal-subtle font-mono" id="activityCountBadge">
+                {{ $activityLogs->count() }} event
+            </span>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-1" id="activityFilterBar">
+            @php
+                $securityAlertsCount = $activityLogs->where('category', 'security')->count();
+                $activityFilters = [
+                    'all'      => 'Semua',
+                    'security' => 'Keamanan',
+                    'sim'      => 'SIM',
+                    'power'    => 'Daya & Reboot',
+                    'location' => 'Lokasi',
+                    'app'      => 'Aplikasi',
+                    'admin'    => 'Aksi Admin',
+                ];
+            @endphp
+            @foreach($activityFilters as $fKey => $fLabel)
+                <button type="button"
+                    class="btn btn-sm {{ $fKey === 'all' ? 'btn-teal text-white' : ($fKey === 'security' && $securityAlertsCount > 0 ? 'btn-outline-danger' : 'btn-outline-secondary') }} py-1 px-2.5 activity-filter-btn"
+                    style="font-size: 11.5px; border-radius: 999px;"
+                    data-filter="{{ $fKey }}">
+                    {{ $fLabel }}
+                    @if($fKey === 'security' && $securityAlertsCount > 0)
+                        <span class="badge bg-danger text-white ms-1" style="font-size: 9.5px;">{{ $securityAlertsCount }}</span>
+                    @endif
+                </button>
+            @endforeach
+        </div>
+    </div>
+
+    <div class="card-body p-0">
+        @if($activityLogs->isNotEmpty())
+            <div class="list-group list-group-flush" id="deviceActivityList">
+                @foreach($activityLogs as $idx => $act)
+                    @php
+                        $actMeta = $act->metadata ?? [];
+                        $actTime = $act->occurred_at ? $act->occurred_at->copy()->timezone('Asia/Jakarta') : null;
+                        $hasCoords = isset($actMeta['latitude'], $actMeta['longitude']);
+                    @endphp
+                    <div class="list-group-item px-4 py-3 activity-log-row {{ $idx >= 10 ? 'd-none' : '' }}" data-category="{{ $act->category }}">
+                        <div class="d-flex align-items-start gap-3">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 {{ $act->dot_color_class }}" style="width: 34px; height: 34px; font-size: 14px;">
+                                <i class="bi {{ $act->icon_class }}"></i>
+                            </div>
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <span class="fw-semibold text-dark" style="font-size: 13.5px;">{{ $act->title }}</span>
+                                        <span class="badge {{ $act->badge_class }}" style="font-size: 10px;">
+                                            {{ $act->category_label }}
+                                        </span>
+                                    </div>
+                                    @if($actTime)
+                                        <div class="text-muted small font-mono text-nowrap" style="font-size: 11.5px;" title="{{ $actTime->format('d M Y, H:i:s') }} WIB">
+                                            <i class="bi bi-clock me-1"></i>{{ $actTime->format('d M Y, H:i') }} WIB
+                                            <span class="text-secondary">({{ $actTime->diffForHumans() }})</span>
+                                        </div>
+                                    @endif
+                                </div>
+
+                                @if($act->description)
+                                    <div class="text-secondary small mt-1" style="font-size: 12.5px;">
+                                        {{ $act->description }}
+                                    </div>
+                                @endif
+
+                                @if($hasCoords)
+                                    <div class="mt-1.5">
+                                        <a href="https://www.google.com/maps?q={{ $actMeta['latitude'] }},{{ $actMeta['longitude'] }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-teal py-0 px-2" style="font-size: 11px;">
+                                            <i class="bi bi-geo-alt-fill me-1"></i>Lihat di Google Maps
+                                        </a>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="p-3 text-center bg-light bg-opacity-50 border-top d-none" id="activityEmptyFilterState">
+                <span class="small text-secondary">Belum ada aktivitas pada kategori ini.</span>
+            </div>
+
+            @if($activityLogs->count() > 10)
+            <div class="card-footer bg-white border-top py-2.5 px-4 text-center" id="activityLoadMoreWrap">
+                <button type="button" class="btn btn-sm btn-outline-secondary px-3" id="activityShowAllBtn" style="font-size: 12px;">
+                    <i class="bi bi-chevron-down me-1"></i>Tampilkan Semua ({{ $activityLogs->count() }} Event)
+                </button>
+            </div>
+            @endif
+
+            <script>
+                document.addEventListener('DOMContentLoaded', function () {
+                    const filterBtns = document.querySelectorAll('#activityFilterBar .activity-filter-btn');
+                    const rows = Array.from(document.querySelectorAll('#deviceActivityList .activity-log-row'));
+                    const emptyState = document.getElementById('activityEmptyFilterState');
+                    const loadMoreWrap = document.getElementById('activityLoadMoreWrap');
+                    const showAllBtn = document.getElementById('activityShowAllBtn');
+                    const countBadge = document.getElementById('activityCountBadge');
+                    let activeFilter = 'all';
+                    let expanded = false;
+
+                    function applyActivityFilter() {
+                        let matched = 0;
+                        rows.forEach((row) => {
+                            const match = activeFilter === 'all' || row.dataset.category === activeFilter;
+                            if (match) {
+                                matched++;
+                                if (expanded || matched <= 10) {
+                                    row.classList.remove('d-none');
+                                } else {
+                                    row.classList.add('d-none');
+                                }
+                            } else {
+                                row.classList.add('d-none');
+                            }
+                        });
+
+                        if (countBadge) countBadge.textContent = matched + ' event';
+                        if (emptyState) emptyState.classList.toggle('d-none', matched > 0);
+                        if (loadMoreWrap) {
+                            const hasMore = !expanded && matched > 10;
+                            loadMoreWrap.classList.toggle('d-none', !hasMore);
+                            if (showAllBtn && hasMore) {
+                                showAllBtn.innerHTML = `<i class="bi bi-chevron-down me-1"></i>Tampilkan Semua (${matched} Event)`;
+                            }
+                        }
+                    }
+
+                    filterBtns.forEach((btn) => {
+                        btn.addEventListener('click', function () {
+                            activeFilter = this.dataset.filter;
+                            expanded = false;
+                            filterBtns.forEach((b) => {
+                                b.classList.remove('btn-teal', 'text-white');
+                                b.classList.add('btn-outline-secondary');
+                            });
+                            this.classList.remove('btn-outline-secondary');
+                            this.classList.add('btn-teal', 'text-white');
+                            applyActivityFilter();
+                        });
+                    });
+
+                    if (showAllBtn) {
+                        showAllBtn.addEventListener('click', function () {
+                            expanded = true;
+                            applyActivityFilter();
+                        });
+                    }
+                });
+            </script>
+        @else
+            <div class="p-4 text-center text-secondary bg-light bg-opacity-50">
+                <i class="bi bi-activity text-muted fs-2 d-block mb-2"></i>
+                <div class="fw-semibold text-dark mb-1">Belum Ada Log Aktivitas Perangkat</div>
+                <p class="small text-secondary mb-0">
+                    Aktivitas SIM, baterai, restart, perpindahan lokasi, dan aksi admin akan tercatat otomatis di sini.
                 </p>
             </div>
         @endif

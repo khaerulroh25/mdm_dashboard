@@ -49,10 +49,28 @@ class DeviceSyncService
 
             // Reconcile: Mark local ACTIVE devices that no longer exist on Google AMAPI as DELETED
             if (!empty($seenDeviceIds)) {
-                Device::where('state', '!=', 'DELETED')
+                $missingDevices = Device::where('state', '!=', 'DELETED')
                     ->whereNotIn('device_id', $seenDeviceIds)
-                    ->update(['state' => 'DELETED']);
+                    ->get();
+
+                $activityLogger = app(DeviceActivityLogger::class);
+                foreach ($missingDevices as $missing) {
+                    $activityLogger->record(
+                        $missing,
+                        'security',
+                        'DEVICE_WIPED_OR_REMOVED',
+                        'Perangkat Hilang / Terhapus dari Google AMAPI',
+                        'Perangkat tidak lagi ditemukan pada daftar aktif Google AMAPI saat sinkronisasi. Kemungkinan telah di-unenroll, di-wipe, atau terputus permanen.',
+                        'danger',
+                        ['source' => 'google_amapi_reconcile'],
+                        now()
+                    );
+                    $missing->update(['state' => 'DELETED']);
+                }
             }
+
+            // Detect active devices suddenly offline >24h with high battery (>=30%)
+            app(DeviceActivityLogger::class)->checkSuddenHighBatteryOffline();
 
             // Also sync policies
             $policiesSynced = $this->syncPolicies();
@@ -171,7 +189,14 @@ class DeviceSyncService
             $resolvedBranch = Branch::find($branchId);
         }
 
+        // Preserve original full AMAPI raw payload for activity logging before array truncation
+        $amapiFullRaw = $rawDeviceArray;
+
         // Preserve newer location_updated_at or existing local last_status_report if more recent than AMAPI
+        $activityLogger = app(DeviceActivityLogger::class);
+        $oldPolicyId = $existingDevice?->policy_id;
+        $oldAmapiIccIds = $existingDevice ? $activityLogger->extractAmapiIccIds($existingDevice->raw_device_data ?? []) : [];
+
         $finalStatusReport = $lastReport;
         if ($existingDevice) {
             foreach ([$existingDevice->location_updated_at, $existingDevice->last_status_report] as $localTs) {
@@ -180,10 +205,16 @@ class DeviceSyncService
                 }
             }
 
-            // Preserve telemetry-collected battery events and lastAppUsage in raw_device_data
+            // Preserve telemetry-collected battery events, lastTelemetrySims, lastAppUsage, and networkStatus in raw_device_data
             $existingRaw = $existingDevice->raw_device_data ?? [];
             if (!empty($existingRaw['lastAppUsage']) && empty($rawDeviceArray['lastAppUsage'])) {
                 $rawDeviceArray['lastAppUsage'] = $existingRaw['lastAppUsage'];
+            }
+            if (!empty($existingRaw['networkStatus']) && empty($rawDeviceArray['networkStatus'])) {
+                $rawDeviceArray['networkStatus'] = $existingRaw['networkStatus'];
+            }
+            if (array_key_exists('lastTelemetrySims', $existingRaw)) {
+                $rawDeviceArray['lastTelemetrySims'] = $existingRaw['lastTelemetrySims'];
             }
             if (!empty($existingRaw['powerManagementEvents'])) {
                 $amapiEvents = $rawDeviceArray['powerManagementEvents'] ?? [];
@@ -192,7 +223,8 @@ class DeviceSyncService
                         $amapiEvents[] = $ev;
                     }
                 }
-                $rawDeviceArray['powerManagementEvents'] = array_slice($amapiEvents, -25);
+                usort($amapiEvents, fn ($a, $b) => strcmp((string)($a['createTime'] ?? ''), (string)($b['createTime'] ?? '')));
+                $rawDeviceArray['powerManagementEvents'] = array_slice($amapiEvents, -30);
             }
         }
 
@@ -237,6 +269,9 @@ class DeviceSyncService
             }
         }
 
+        // Import AMAPI power/reboot events from full untruncated payload and detect SIM or policy changes
+        $activityLogger->logFromAmapiSync($device, $amapiFullRaw, $oldPolicyId, $oldAmapiIccIds);
+
         return $device;
     }
 
@@ -273,6 +308,7 @@ class DeviceSyncService
                 $rawPolicyArray = json_decode(json_encode($gPolicy), true);
                 $existingLocal = \App\Models\Policy::where('policy_id', $policyId)->first();
                 $untrustedPolicy = $rawPolicyArray['advancedSecurityOverrides']['untrustedAppsPolicy'] ?? null;
+                $airplaneModeState = $rawPolicyArray['deviceRadioState']['airplaneModeState'] ?? null;
 
                 \App\Models\Policy::updateOrCreate(
                     ['policy_id' => $policyId],
@@ -286,6 +322,8 @@ class DeviceSyncService
                             ? ($untrustedPolicy === 'ALLOW_INSTALL_DEVICE_WIDE')
                             : ($existingLocal?->allow_untrusted_apps ?? false),
                         'safe_boot_disabled' => (bool)$gPolicy->getSafeBootDisabled(),
+                        'mobile_networks_config_disabled' => (bool)$gPolicy->getMobileNetworksConfigDisabled(),
+                        'airplane_mode_disabled' => $airplaneModeState === 'AIRPLANE_MODE_DISABLED',
                         'location_mode' => $gPolicy->getLocationMode(),
                         'play_store_mode' => $gPolicy->getPlayStoreMode() ?: ($existingLocal?->play_store_mode ?? 'WHITELIST'),
                         'raw_policy_json' => $rawPolicyArray,

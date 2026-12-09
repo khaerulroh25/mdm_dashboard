@@ -10,6 +10,7 @@ use App\Models\Branch;
 use App\Models\Policy;
 use App\Models\App;
 use App\Models\DeviceCommand;
+use App\Models\DeviceActivityLog;
 
 class DashboardController extends Controller
 {
@@ -139,7 +140,51 @@ class DashboardController extends Controller
             ->take(8)
             ->get();
 
-        $branches = Branch::where('is_active', true)->orderBy('name')->get();
+        // Security / Tamper Attempt Alerts (last 7 days), strictly scoped to current user/branch
+        $scopedDeviceIds = (clone $deviceQuery)
+            ->where('state', '!=', 'DELETED')
+            ->where('policy_id', '!=', 'Lunas')
+            ->pluck('device_id');
+
+        $rawSecurityLogs = $scopedDeviceIds->isNotEmpty()
+            ? DeviceActivityLog::with(['device.owner', 'device.branch'])
+                ->whereIn('device_id', $scopedDeviceIds)
+                ->where('occurred_at', '>=', now()->subDays(7))
+                ->where(function ($q) {
+                    $q->where('category', 'security')
+                      ->orWhere('event_type', 'SIM_REMOVED');
+                })
+                ->orderByDesc('occurred_at')
+                ->orderByDesc('id')
+                ->get()
+            : collect();
+
+        $securityAttemptDevices = $rawSecurityLogs
+            ->groupBy('device_id')
+            ->map(function ($logs) {
+                $latest = $logs->first();
+                $device = $latest->device;
+                if (!$device) {
+                    return null;
+                }
+                $eventTypes = $logs->pluck('event_type')->unique()->values();
+                return (object) [
+                    'device'       => $device,
+                    'latest_log'   => $latest,
+                    'alert_count'  => $logs->count(),
+                    'event_types'  => $eventTypes,
+                    'occurred_at'  => $latest->occurred_at,
+                ];
+            })
+            ->filter()
+            ->sortByDesc('occurred_at')
+            ->values();
+
+        $securityAttemptCount = $securityAttemptDevices->count();
+
+        $branches = $user->isBranchScoped()
+            ? ($user->branch ? collect([$user->branch]) : collect())
+            : Branch::where('is_active', true)->orderBy('name')->get();
         $currentBranch = $selectedBranchId ? Branch::find($selectedBranchId) : null;
 
         return view('dashboard', compact(
@@ -153,6 +198,8 @@ class DashboardController extends Controller
             'totalPolicies',
             'totalApps',
             'recentDevices',
+            'securityAttemptDevices',
+            'securityAttemptCount',
             'branches',
             'currentBranch',
             'selectedBranchId',

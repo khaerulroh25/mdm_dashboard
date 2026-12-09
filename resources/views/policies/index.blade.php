@@ -115,8 +115,14 @@
                         @endif
                     </td>
                     <td>
-                        @if($policy->location_mode === 'HIGH_ACCURACY')
+                        @if($policy->location_mode === 'LOCATION_ENFORCED')
+                            <span class="badge badge-compliant" title="GPS dipaksa aktif & dikunci agar tidak bisa dimatikan pengguna">
+                                <i class="bi bi-geo-alt-fill"></i> GPS TERKUNCI AKTIF
+                            </span>
+                        @elseif($policy->location_mode === 'HIGH_ACCURACY')
                             <span class="badge badge-compliant"><i class="bi bi-geo-alt-fill"></i> HIGH ACCURACY</span>
+                        @elseif($policy->location_mode === 'LOCATION_USER_CHOICE')
+                            <span class="badge bg-light text-secondary border">Pilihan Pengguna</span>
                         @elseif($policy->location_mode)
                             <span class="badge bg-light text-secondary border">{{ $policy->location_mode }}</span>
                         @else

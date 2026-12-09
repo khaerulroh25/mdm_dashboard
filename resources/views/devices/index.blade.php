@@ -290,6 +290,15 @@
                                 </span>
                             @endif
 
+                            @if($device->state !== 'DELETED' && $device->network_status)
+                                @php $net = $device->network_status; @endphp
+                                <span class="badge {{ $net['internet_available'] ? 'bg-primary bg-opacity-10 text-primary border border-primary-subtle' : 'bg-danger bg-opacity-10 text-danger border border-danger-subtle' }}"
+                                      style="font-size: 10px;"
+                                      title="Jaringan: {{ $net['active_network_label'] }} | Wi-Fi: {{ $net['wifi_enabled'] === null ? '-' : ($net['wifi_enabled'] ? 'ON' : 'OFF') }} | Data Seluler: {{ $net['mobile_data_enabled'] === null ? '-' : ($net['mobile_data_enabled'] ? 'ON' : 'OFF') }}">
+                                    <i class="bi {{ $net['active_network_icon'] }}"></i> {{ $net['short_badge_label'] }}
+                                </span>
+                            @endif
+
                             @if($device->has_location)
                                 <a href="{{ $device->google_maps_url }}" target="_blank" rel="noopener" class="badge bg-teal-subtle text-teal border border-teal-subtle text-decoration-none" style="font-size: 10px;" title="Lokasi GPS Terdeteksi ({{ number_format($device->latitude, 5) }}, {{ number_format($device->longitude, 5) }}) - Klik untuk buka Google Maps">
                                     <i class="bi bi-geo-alt-fill"></i> Maps

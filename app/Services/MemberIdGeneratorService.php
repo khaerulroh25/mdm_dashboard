@@ -8,9 +8,6 @@ use Illuminate\Support\Facades\Log;
 
 class MemberIdGeneratorService
 {
-    /**
-     * Length of the sequential suffix padding (4 digits: 0001 - 9999).
-     */
     protected const SEQUENCE_PADDING = 4;
 
     /**
@@ -19,9 +16,6 @@ class MemberIdGeneratorService
      * and InnoDB gap-lock deadlocks across high-concurrency environments.
      *
      * Format: YYYYMMDD0001 (e.g. 202611070001)
-     *
-     * @param string|Carbon|null $date
-     * @return string
      */
     public function generateNextId($date = null): string
     {
@@ -89,13 +83,6 @@ class MemberIdGeneratorService
         }
     }
 
-    /**
-     * Read-only preview of the next candidate ID without incrementing the counter.
-     * Safe to display in frontend form placeholders and default values.
-     *
-     * @param string|Carbon|null $date
-     * @return string
-     */
     public function previewNextId($date = null): string
     {
         $carbon = $date ? Carbon::parse($date) : Carbon::now();
@@ -128,12 +115,6 @@ class MemberIdGeneratorService
         return sprintf("%s%0" . self::SEQUENCE_PADDING . "d", $dateKey, $nextSeq);
     }
 
-    /**
-     * Validate whether a given string conforms to the standard 12-digit YYYYMMDD0001 pattern.
-     *
-     * @param string $id
-     * @return bool
-     */
     public function isStandardPattern(string $id): bool
     {
         return (bool)preg_match('/^\d{12}$/', trim($id));

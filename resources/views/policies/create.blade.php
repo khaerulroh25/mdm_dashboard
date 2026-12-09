@@ -86,9 +86,12 @@
                             <label for="location_mode" class="form-label small fw-semibold text-dark">Mode Lokasi (GPS Perangkat)</label>
                             <select name="location_mode" id="location_mode" class="form-select form-select-sm">
                                 <option value="">Default (Sesuai Pengaturan Pengguna)</option>
-                                <option value="HIGH_ACCURACY" {{ old('location_mode') == 'HIGH_ACCURACY' ? 'selected' : '' }}>Paksa Akurasi Tinggi (HIGH_ACCURACY)</option>
-                                <option value="BATTERY_SAVING" {{ old('location_mode') == 'BATTERY_SAVING' ? 'selected' : '' }}>Hemat Baterai (BATTERY_SAVING)</option>
-                                <option value="OFF" {{ old('location_mode') == 'OFF' ? 'selected' : '' }}>Matikan Lokasi (OFF)</option>
+                                <option value="LOCATION_ENFORCED" {{ old('location_mode') == 'LOCATION_ENFORCED' ? 'selected' : '' }}>Paksa Aktif & Kunci GPS (LOCATION_ENFORCED — Android 9+)</option>
+                                <option value="LOCATION_USER_CHOICE" {{ old('location_mode') == 'LOCATION_USER_CHOICE' ? 'selected' : '' }}>Pilihan Pengguna (LOCATION_USER_CHOICE)</option>
+                                <option value="LOCATION_DISABLED" {{ old('location_mode') == 'LOCATION_DISABLED' ? 'selected' : '' }}>Matikan & Kunci GPS (LOCATION_DISABLED — Android 9+)</option>
+                                <option value="HIGH_ACCURACY" {{ old('location_mode') == 'HIGH_ACCURACY' ? 'selected' : '' }}>Paksa Akurasi Tinggi (HIGH_ACCURACY — Legacy)</option>
+                                <option value="BATTERY_SAVING" {{ old('location_mode') == 'BATTERY_SAVING' ? 'selected' : '' }}>Hemat Baterai (BATTERY_SAVING — Legacy)</option>
+                                <option value="OFF" {{ old('location_mode') == 'OFF' ? 'selected' : '' }}>Matikan Lokasi (OFF — Legacy)</option>
                             </select>
                         </div>
                     </div>
@@ -129,6 +132,48 @@
                                     <div class="text-secondary mt-1" style="font-size: 11px;">
                                         Jika perangkat di-reset paksa melalui kombinasi tombol fisik HP, layar akan terkunci otomatis dan <strong>hanya dapat dibuka</strong> dengan akun Google resmi ini.
                                     </div>
+                                </div>
+                            </div>
+
+                            <!-- Lock Screen Anti-Gadai Banner -->
+                            <div class="col-12">
+                                <div class="bg-white p-3 rounded-3 border">
+                                    <label class="form-label fw-bold small text-dark d-flex align-items-center justify-content-between mb-1" for="lock_screen_message">
+                                        <span><i class="bi bi-card-text text-teal me-1"></i> Teks Permanen Layar Kunci (Anti-Gadai)</span>
+                                        <span class="badge bg-warning bg-opacity-15 text-dark" style="font-size: 10px;">Lock Screen Info</span>
+                                    </label>
+                                    <input type="text" class="form-control form-control-sm" name="lock_screen_message" id="lock_screen_message" maxlength="200"
+                                           value="{{ old('lock_screen_message') }}"
+                                           placeholder="PERANGKAT CICILAN AKTIF (AMANIN) — DILARANG DIGADAIKAN">
+                                    <div class="text-secondary mt-1" style="font-size: 11px;">
+                                        Teks permanen yang selalu tampil di layar kunci HP dan tidak dapat dihapus oleh pengguna.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Add User Disabled -->
+                            <div class="col-12 col-md-6">
+                                <div class="bg-white p-3 rounded-3 border h-100 d-flex flex-column justify-content-between">
+                                    <div class="form-check form-switch mb-1">
+                                        <input class="form-check-input" type="checkbox" name="add_user_disabled" value="1" id="add_user_disabled" {{ old('add_user_disabled', true) ? 'checked' : '' }}>
+                                        <label class="form-check-label fw-bold small text-dark" for="add_user_disabled">
+                                            Blokir Tambah Pengguna / Tamu
+                                        </label>
+                                    </div>
+                                    <div class="text-secondary" style="font-size: 11px;">Mencegah pembuatan profil pengguna atau mode tamu baru di perangkat.</div>
+                                </div>
+                            </div>
+
+                            <!-- Mount Physical Media Disabled -->
+                            <div class="col-12 col-md-6">
+                                <div class="bg-white p-3 rounded-3 border h-100 d-flex flex-column justify-content-between">
+                                    <div class="form-check form-switch mb-1">
+                                        <input class="form-check-input" type="checkbox" name="mount_physical_media_disabled" value="1" id="mount_physical_media_disabled" {{ old('mount_physical_media_disabled', true) ? 'checked' : '' }}>
+                                        <label class="form-check-label fw-bold small text-dark" for="mount_physical_media_disabled">
+                                            Blokir SD Card / Media Fisik
+                                        </label>
+                                    </div>
+                                    <div class="text-secondary" style="font-size: 11px;">Memblokir akses kartu SD / media penyimpanan eksternal pada perangkat.</div>
                                 </div>
                             </div>
 
@@ -301,6 +346,19 @@
                                         </label>
                                     </div>
                                     <div class="text-secondary" style="font-size: 11px;">Mencegah tangkapan layar dan perekaman video layar HP.</div>
+                                </div>
+                            </div>
+
+                            <!-- Kiosk Power Button -->
+                            <div class="col-12 col-md-6">
+                                <div class="bg-white p-3 rounded-3 border h-100 d-flex flex-column justify-content-between">
+                                    <div class="form-check form-switch mb-1">
+                                        <input class="form-check-input" type="checkbox" name="kiosk_power_button_blocked" value="1" id="kiosk_power_button_blocked" {{ old('kiosk_power_button_blocked') ? 'checked' : '' }}>
+                                        <label class="form-check-label fw-bold small text-dark" for="kiosk_power_button_blocked">
+                                            Blokir Menu Tombol Power (Kiosk)
+                                        </label>
+                                    </div>
+                                    <div class="text-secondary" style="font-size: 11px;">Menyembunyikan menu Matikan Daya / Restart saat tombol Power ditekan lama di mode Kiosk.</div>
                                 </div>
                             </div>
 

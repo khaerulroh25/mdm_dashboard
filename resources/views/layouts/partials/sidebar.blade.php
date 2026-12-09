@@ -116,6 +116,15 @@
         </li>
         @endif
         @endif
+
+        @if(auth()->check() && !auth()->user()->isAdmin())
+        <li class="nav-item mt-2 pt-2" style="border-top: 1px solid rgba(255, 255, 255, 0.08);">
+            <a href="{{ route('account.password') }}" class="nav-link {{ request()->routeIs('account.password*') ? 'active' : '' }}" data-bs-toggle="tooltip" data-bs-placement="right" title="Ganti Password">
+                <i class="bi bi-key"></i>
+                <span>Ganti Password</span>
+            </a>
+        </li>
+        @endif
     </ul>
 
     <!-- User Profile Footer -->

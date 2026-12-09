@@ -13,7 +13,13 @@
             <li class="breadcrumb-item active" aria-current="page">{{ $enterprise->name }}</li>
         </ol>
     </nav>
-    <div>
+    <div class="d-flex align-items-center gap-2">
+        <form action="{{ route('enterprises.sync-details', $enterprise->id) }}" method="POST" class="m-0">
+            @csrf
+            <button type="submit" class="btn btn-sm btn-outline-teal d-inline-flex align-items-center gap-1" title="Tarik ulang nama & kontak terbaru dari Google AMAPI">
+                <i class="bi bi-cloud-download"></i> Sinkronkan Info Google
+            </button>
+        </form>
         <a href="{{ route('enterprises.index') }}" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1">
             <i class="bi bi-arrow-left"></i> Kembali ke Daftar Enterprise
         </a>

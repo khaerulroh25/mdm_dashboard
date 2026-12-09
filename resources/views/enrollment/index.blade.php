@@ -194,10 +194,48 @@
                         </form>
                     </div>
 
+                    <!-- Quota / Trial / Billing Enforcement -->
+                    @php
+                        $scopedBranch = (auth()->user()->isBranchScoped() && auth()->user()->branch) ? auth()->user()->branch : null;
+                        $quotaUsed = $scopedBranch ? $scopedBranch->activeDevices()->count() : 0;
+                        $quotaMax = $scopedBranch?->max_devices;
+                        $isQuotaFull = $scopedBranch ? $scopedBranch->hasReachedDeviceQuota() : false;
+                        $isExpired = $scopedBranch ? $scopedBranch->isTrialExpired() : false;
+                        $billingStage = $scopedBranch ? $scopedBranch->getBillingStage() : null;
+                        $isBillingRestricted = $billingStage && ($billingStage['is_restricted'] || $billingStage['is_suspended']);
+                    @endphp
+
+                    @if($scopedBranch && ($quotaMax !== null || $scopedBranch->is_trial || $isBillingRestricted))
+                    <div class="alert {{ ($isQuotaFull || $isExpired || $isBillingRestricted) ? 'alert-danger' : 'alert-light border' }} rounded-3 p-3 mb-3 small">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <span>
+                                <i class="bi bi-phone-fill text-teal me-1"></i>
+                                <strong>Kuota Perangkat Cabang:</strong> {{ $quotaUsed }} / {{ $quotaMax !== null ? $quotaMax : '∞' }} perangkat aktif
+                            </span>
+                            @if($scopedBranch->is_trial)
+                                <span class="badge {{ $isExpired ? 'bg-danger' : 'bg-warning text-dark' }}">
+                                    {{ $isExpired ? 'Trial Berakhir' : 'Sisa ' . $scopedBranch->trialDaysRemaining() . ' Hari' }}
+                                </span>
+                            @elseif($isBillingRestricted)
+                                <span class="badge bg-danger">{{ $billingStage['label'] }}</span>
+                            @endif
+                        </div>
+                        @if($isExpired)
+                            <div class="mt-1">Masa Coba Gratis telah berakhir. Silakan hubungi tim Amanin untuk upgrade agar dapat mendaftarkan perangkat baru.</div>
+                        @elseif($isBillingRestricted)
+                            <div class="mt-1">Pembuatan QR baru dikunci sementara karena tagihan langganan cabang melewati masa tenggang. Silakan konfirmasi pembayaran via WhatsApp untuk membuka kembali akses.</div>
+                        @elseif($isQuotaFull)
+                            <div class="mt-1">Kuota perangkat sudah penuh. Lepaskan perangkat uji coba (Lunas) atau hubungi tim Amanin untuk menambah kuota.</div>
+                        @elseif($scopedBranch->is_trial)
+                            <div class="text-muted mt-1" style="font-size: 11px;">Pada mode Coba Gratis, setiap QR berlaku <strong>1 kali pindai</strong> untuk menjaga batas kuota perangkat Anda.</div>
+                        @endif
+                    </div>
+                    @endif
+
                     <!-- Submit Button -->
-                    <button type="submit" form="enrollmentForm" class="btn btn-primary w-100 py-2 fs-6 fw-semibold d-flex align-items-center justify-content-center gap-2 shadow-sm">
+                    <button type="submit" form="enrollmentForm" class="btn btn-primary w-100 py-2 fs-6 fw-semibold d-flex align-items-center justify-content-center gap-2 shadow-sm" {{ ($isQuotaFull || $isExpired || $isBillingRestricted) ? 'disabled' : '' }}>
                         <i class="bi bi-qr-code-scan fs-5"></i>
-                        <span>Buat QR Code Pendaftaran</span>
+                        <span>{{ ($isQuotaFull || $isExpired || $isBillingRestricted) ? 'Pendaftaran QR Terkunci (Cek Tagihan / Kuota)' : 'Buat QR Code Pendaftaran' }}</span>
                     </button>
                 </div>
             </div>

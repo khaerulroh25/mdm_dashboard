@@ -20,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
             'permission' => \App\Http\Middleware\CheckPermission::class,
+            'trial.active' => \App\Http\Middleware\CheckBranchTrial::class,
+            'billing.access' => \App\Http\Middleware\CheckBranchBillingAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

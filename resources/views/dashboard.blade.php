@@ -114,6 +114,100 @@
     </div>
 </div>
 
+@if($securityAttemptCount > 0)
+<!-- Security & Tamper Attempt Detection Panel (Branch-Scoped) -->
+<div class="card card-mdm border-0 overflow-hidden mb-4 shadow-sm" style="border-left: 5px solid #DC2626 !important;">
+    <div class="card-header bg-white py-3 px-4 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2" style="background: linear-gradient(to right, #FFF5F5, #FFFFFF);">
+        <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center justify-content-center flex-shrink-0 text-white shadow-sm"
+                 style="width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%);">
+                <i class="bi bi-shield-fill-exclamation fs-5"></i>
+            </div>
+            <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <h6 class="fw-bold mb-0 text-dark">Deteksi Upaya Percobaan &amp; Peringatan Keamanan</h6>
+                    <span class="badge bg-danger text-white font-mono" style="font-size: 11px;">
+                        {{ $securityAttemptCount }} Perangkat Terdeteksi
+                    </span>
+                </div>
+                <span class="text-secondary small">
+                    Indikasi percobaan Recovery Mode / restart paksa, SIM dicabut, atau offline mendadak saat baterai tinggi (7 hari terakhir).
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="list-group list-group-flush">
+        @foreach($securityAttemptDevices as $item)
+            @php
+                $dev = $item->device;
+                $log = $item->latest_log;
+                $logTime = $item->occurred_at ? $item->occurred_at->copy()->timezone('Asia/Jakarta') : null;
+                $waPhone = $dev->preferred_whatsapp_number;
+            @endphp
+            <div class="list-group-item px-4 py-3">
+                <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3">
+                    <div class="d-flex align-items-start gap-3 flex-grow-1 min-w-0">
+                        <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center flex-shrink-0 mt-1" style="width: 36px; height: 36px; font-size: 15px;">
+                            <i class="bi {{ $log->icon_class }}"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <a href="{{ route('devices.show', $dev->id) }}#device-activity-log" class="fw-bold text-dark text-decoration-none">
+                                    {{ $dev->owner->nama ?? 'Belum Ditautkan' }}
+                                </a>
+                                <span class="badge bg-light text-secondary border font-mono" style="font-size: 10.5px;">
+                                    {{ $dev->human_model_name }}
+                                </span>
+                                @if(!auth()->user()->isBranchScoped() && $dev->branch)
+                                    <span class="badge bg-teal-subtle text-teal border border-teal-subtle" style="font-size: 10.5px;">
+                                        <i class="bi bi-building me-1"></i>{{ $dev->branch->name }}
+                                    </span>
+                                @endif
+                                @if($item->alert_count > 1)
+                                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger-subtle font-mono" style="font-size: 10px;">
+                                        {{ $item->alert_count }}x Peringatan
+                                    </span>
+                                @endif
+                            </div>
+
+                            <div class="fw-semibold text-danger mt-1" style="font-size: 13px;">
+                                {{ $log->title }}
+                            </div>
+
+                            @if($log->description)
+                                <div class="text-secondary small mt-0.5" style="font-size: 12px;">
+                                    {{ $log->description }}
+                                </div>
+                            @endif
+
+                            @if($logTime)
+                                <div class="text-muted font-mono mt-1" style="font-size: 11px;">
+                                    <i class="bi bi-clock me-1"></i>Terdeteksi: {{ $logTime->format('d M Y, H:i') }} WIB ({{ $logTime->diffForHumans() }})
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                        @if($waPhone)
+                            <a href="https://wa.me/{{ $waPhone }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1" title="Hubungi Nasabah via WhatsApp">
+                                <i class="bi bi-whatsapp"></i>
+                                <span>WA</span>
+                            </a>
+                        @endif
+                        <a href="{{ route('devices.show', $dev->id) }}#device-activity-log" class="btn btn-sm btn-danger d-inline-flex align-items-center gap-1">
+                            <i class="bi bi-activity"></i>
+                            <span>Lihat Log</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+    </div>
+</div>
+@endif
+
 <!-- Enrollment Chart & Data Reconciliation Card -->
 <div class="card card-mdm border-0 overflow-hidden mb-4">
     <div class="card-header bg-white py-3 px-4 d-flex align-items-center justify-content-between border-bottom flex-wrap gap-2">
@@ -382,6 +476,15 @@
                             @if($device->battery_level !== null)
                                 <span class="small text-dark fw-medium" title="Level Baterai Terakhir Dilaporkan ({{ $device->battery_level }}%)">
                                     <i class="bi {{ $device->battery_icon }} {{ $device->battery_color_class }}"></i> {{ $device->battery_level }}%
+                                </span>
+                            @endif
+
+                            @if($device->network_status)
+                                @php $net = $device->network_status; @endphp
+                                <span class="badge {{ $net['internet_available'] ? 'bg-primary bg-opacity-10 text-primary border border-primary-subtle' : 'bg-danger bg-opacity-10 text-danger border border-danger-subtle' }}"
+                                      style="font-size: 10px;"
+                                      title="Jaringan: {{ $net['active_network_label'] }} | Wi-Fi: {{ $net['wifi_enabled'] === null ? '-' : ($net['wifi_enabled'] ? 'ON' : 'OFF') }} | Data Seluler: {{ $net['mobile_data_enabled'] === null ? '-' : ($net['mobile_data_enabled'] ? 'ON' : 'OFF') }}">
+                                    <i class="bi {{ $net['active_network_icon'] }}"></i> {{ $net['short_badge_label'] }}
                                 </span>
                             @endif
                         </div>

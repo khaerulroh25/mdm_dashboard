@@ -91,7 +91,7 @@
                 @enderror
             </div>
 
-            <!-- Remember Me -->
+            <!-- Remember Me & Forgot Password -->
             <div class="d-flex align-items-center justify-content-between mb-4">
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" name="remember" id="remember" {{ old('remember') ? 'checked' : '' }}>
@@ -99,6 +99,9 @@
                         Ingat Saya
                     </label>
                 </div>
+                <a href="https://wa.me/{{ $trialConfig['whatsapp'] ?? '6285814064274' }}?text={{ rawurlencode('Halo Admin Amanin, saya lupa password login dashboard systems.amanin.cloud. Mohon bantuannya untuk reset password.') }}" target="_blank" rel="noopener noreferrer" class="small text-teal text-decoration-none fw-semibold">
+                    Lupa password?
+                </a>
             </div>
 
             <!-- Submit Button -->
@@ -107,6 +110,16 @@
                 <span>Masuk ke Dashboard</span>
             </button>
         </form>
+
+        @if(($trialConfig['enabled'] ?? true))
+        <div class="text-center mt-4 pt-3 border-top">
+            <div class="small text-secondary mb-2">Belum punya akun Amanin?</div>
+            <a href="{{ route('register') }}" class="btn btn-outline-teal btn-sm w-100 fw-semibold d-flex align-items-center justify-content-center gap-2">
+                <i class="bi bi-gift-fill"></i>
+                <span>Coba Gratis {{ $trialConfig['duration_days'] ?? 7 }} Hari ({{ $trialConfig['max_devices'] ?? 2 }} Perangkat)</span>
+            </a>
+        </div>
+        @endif
 
     </div>
 </body>

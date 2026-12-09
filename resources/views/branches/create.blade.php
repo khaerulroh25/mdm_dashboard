@@ -135,6 +135,34 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Kuota Perangkat & Mode Trial (Opsional) -->
+                            <div class="col-12">
+                                <div class="bg-white p-3 rounded-3 border">
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" name="is_trial" value="1" id="is_trial" {{ old('is_trial') ? 'checked' : '' }}>
+                                        <label class="form-check-label fw-semibold small text-dark" for="is_trial">
+                                            Set sebagai Cabang Coba Gratis (Trial)
+                                        </label>
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-12 col-md-6">
+                                            <label for="max_devices" class="form-label small fw-semibold text-secondary mb-1">Kuota Maksimal Perangkat (Opsional)</label>
+                                            <input type="number" name="max_devices" id="max_devices" min="1" max="10000"
+                                                class="form-control form-control-sm font-mono"
+                                                value="{{ old('max_devices') }}"
+                                                placeholder="Kosongkan = Unlimited (atau default {{ $trialConfig['max_devices'] ?? 2 }} jika Trial)">
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <label for="trial_ends_at" class="form-label small fw-semibold text-secondary mb-1">Tanggal Berakhir Trial (Opsional)</label>
+                                            <input type="date" name="trial_ends_at" id="trial_ends_at"
+                                                class="form-control form-control-sm font-mono"
+                                                value="{{ old('trial_ends_at') }}">
+                                            <div class="form-text" style="font-size: 11px;">Default {{ $trialConfig['duration_days'] ?? 7 }} hari jika Trial dicentang.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
