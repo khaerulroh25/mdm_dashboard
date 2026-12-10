@@ -400,7 +400,7 @@
                                         </div>
                                     @else
                                         <span class="text-muted small fst-italic">
-                                            <i class="bi bi-app-indicator me-1"></i>Menunggu data aktivitas dari Aplikasi Agen (Amanin Location Service)
+                                            <i class="bi bi-app-indicator me-1"></i>Menunggu data aktivitas dari Aplikasi Agen (KitaPantau Location Service)
                                         </span>
                                     @endif
                                 </td>
@@ -616,7 +616,7 @@
                         • Akurasi ±{{ round($device->location_accuracy) }} meter
                     @endif
                 @else
-                    Menunggu kiriman titik koordinat dari aplikasi <strong>Amanin Location Service</strong> di perangkat
+                    Menunggu kiriman titik koordinat dari aplikasi <strong>KitaPantau Location Service</strong> di perangkat
                 @endif
             </span>
         </div>
@@ -673,7 +673,7 @@
                 <i class="bi bi-geo-alt text-muted fs-2 d-block mb-2"></i>
                 <div class="fw-semibold text-dark mb-1">Titik Koordinat GPS Belum Masuk</div>
                 <p class="small text-secondary mb-0 mx-auto" style="max-width: 620px;">
-                    Pastikan aplikasi <strong>Amanin Location Service (<code>com.amanin.mdm.locationagent</code>)</strong> sudah diunggah ke tab <strong>Aplikasi Pribadi (Private Apps)</strong> dan dipasang sebagai <code>FORCE_INSTALLED</code> pada Policy perangkat ini.
+                    Pastikan aplikasi <strong>KitaPantau Location Service (<code>com.amanin.mdm.locationagent</code>)</strong> sudah diunggah ke tab <strong>Aplikasi Pribadi (Private Apps)</strong> dan dipasang sebagai <code>FORCE_INSTALLED</code> pada Policy perangkat ini.
                 </p>
             </div>
         @endif
@@ -1290,7 +1290,7 @@
                     <ul class="text-secondary small mb-3 ps-3">
                         <li><strong class="text-success"><i class="bi bi-check-circle me-1"></i>Layar Kunci Dibuka:</strong> Layar ponsel akan terbebas dari tampilan pengingat pembayaran tagihan.</li>
                         <li><strong class="text-success"><i class="bi bi-phone me-1"></i>Fungsi Normal:</strong> Pengguna dapat kembali menggunakan ponsel seperti biasa.</li>
-                        <li><strong class="text-dark"><i class="bi bi-shield-check me-1"></i>Pengawasan MDM Berlanjut:</strong> Pengawasan aset dan pelacakan agen Amanin tetap aktif di latar belakang.</li>
+                        <li><strong class="text-dark"><i class="bi bi-shield-check me-1"></i>Pengawasan MDM Berlanjut:</strong> Pengawasan aset dan pelacakan agen KitaPantau tetap aktif di latar belakang.</li>
                     </ul>
 
                     <p class="text-muted small fst-italic mb-0">

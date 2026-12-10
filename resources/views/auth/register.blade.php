@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Coba Gratis | Amanin - Device Management Platform</title>
+    <title>Coba Gratis | KitaPantau - Device Management Platform</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -43,10 +43,10 @@
 <body>
     <div class="register-card">
         <div class="text-center mb-3">
-            <a href="https://amanin.cloud" class="d-inline-block mb-2">
-                <img src="{{ asset('images/logo-amanin-transparent.png') }}" alt="Amanin - Device Management Platform" class="img-fluid" style="max-height: 54px; object-fit: contain;">
+            <a href="{{ route('login') }}" class="d-inline-block mb-2">
+                <img src="{{ asset('images/logo-kitapantau-transparent.png') }}" alt="KitaPantau - Device Management Platform" class="img-fluid" style="max-height: 54px; object-fit: contain;">
             </a>
-            <h5 class="fw-bold text-dark mb-1">Mulai Coba Gratis Amanin MDM</h5>
+            <h5 class="fw-bold text-dark mb-1">Mulai Coba Gratis KitaPantau MDM</h5>
             <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill trial-pill fw-semibold mt-1">
                 <i class="bi bi-gift-fill text-success"></i>
                 <span>Gratis {{ $trialConfig['duration_days'] }} Hari • Kuota {{ $trialConfig['max_devices'] }} Perangkat • Tanpa Kartu Kredit</span>
@@ -63,8 +63,8 @@
         @if(!$trialConfig['enabled'])
         <div class="alert alert-warning rounded-3 border-0 small p-3 mb-3">
             <div class="fw-bold mb-1"><i class="bi bi-info-circle-fill me-1"></i> Pendaftaran Mandiri Ditutup Sementara</div>
-            <p class="mb-2">Silakan hubungi tim Amanin melalui WhatsApp untuk aktivasi akun Coba Gratis Anda.</p>
-            <a href="https://wa.me/{{ $trialConfig['whatsapp'] }}?text={{ rawurlencode('Halo Tim Amanin, saya ingin mengaktifkan akun Coba Gratis Amanin MDM.') }}" target="_blank" class="btn btn-sm btn-success fw-semibold">
+            <p class="mb-2">Silakan hubungi tim KitaPantau melalui WhatsApp untuk aktivasi akun Coba Gratis Anda.</p>
+            <a href="https://wa.me/{{ $trialConfig['whatsapp'] }}?text={{ rawurlencode('Halo Tim KitaPantau, saya ingin mengaktifkan akun Coba Gratis KitaPantau MDM.') }}" target="_blank" class="btn btn-sm btn-success fw-semibold">
                 <i class="bi bi-whatsapp me-1"></i> Hubungi via WhatsApp
             </a>
         </div>
@@ -149,8 +149,6 @@
         <div class="text-center mt-3 pt-3 border-top small text-secondary">
             Sudah punya akun?
             <a href="{{ route('login') }}" class="text-teal fw-semibold text-decoration-none">Masuk ke Dashboard</a>
-            <span class="mx-1">•</span>
-            <a href="https://amanin.cloud" class="text-secondary text-decoration-none">Kembali ke Beranda</a>
         </div>
     </div>
 </body>

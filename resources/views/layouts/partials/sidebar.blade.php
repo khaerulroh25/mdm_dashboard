@@ -2,8 +2,8 @@
     <!-- Brand Header & Mobile Close Button -->
     <div class="brand-header d-flex align-items-center justify-content-between mb-4 px-2">
         <a href="{{ route('dashboard') }}" class="brand-link d-flex align-items-center text-decoration-none">
-            <img src="{{ asset('images/logo-amanin-transparent.png') }}" alt="Amanin - Device Management Platform" class="brand-full img-fluid" style="max-height: 44px; width: auto; object-fit: contain;">
-            <img src="{{ asset('images/logo-icon.png') }}" alt="Amanin" class="brand-mini img-fluid d-none" style="max-height: 36px; width: auto; object-fit: contain;">
+            <img src="{{ asset('images/logo-kitapantau-sidebar.png') }}" alt="KitaPantau - Device Management Platform" class="brand-full img-fluid" style="max-height: 44px; width: auto; object-fit: contain;">
+            <img src="{{ asset('images/logo-kitapantau-icon.png') }}" alt="KitaPantau" class="brand-mini img-fluid d-none" style="max-height: 36px; width: auto; object-fit: contain;">
         </a>
         <button type="button" class="btn btn-link text-white-50 p-1 d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebarMdm" aria-label="Tutup Menu">
             <i class="bi bi-x-lg fs-5"></i>

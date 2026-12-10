@@ -281,7 +281,7 @@ class Branch extends Model
             : "{$bill['devices_count']} perangkat aktif × {$bill['formatted_unit']} = *{$bill['formatted_total']}*";
 
         $msg = "Halo Admin *{$this->name}* ({$this->code}),\n\n"
-             . "Berikut informasi tagihan langganan platform *Amanin MDM*:\n"
+             . "Berikut informasi tagihan langganan platform *KitaPantau MDM*:\n"
              . "• Rincian: {$rincian}\n"
              . "• Jatuh Tempo: *{$dueStr}*\n\n"
              . "*Info Pembayaran:*\n{$cfg['payment_info']}\n\n"
@@ -291,13 +291,13 @@ class Branch extends Model
     }
 
     /**
-     * Build a WhatsApp payment confirmation link for Branch Admin -> Amanin Admin.
+     * Build a WhatsApp payment confirmation link for Branch Admin -> KitaPantau Admin.
      */
     public function getWhatsappConfirmPaymentUrl(?int $preloadedBillableCount = null): string
     {
         $bill = $this->calculateCurrentBill($preloadedBillableCount);
         $cfg = AppSetting::billingConfig();
-        $msg = "Halo Admin Amanin, saya dari cabang *{$this->name}* ({$this->code}) ingin konfirmasi pembayaran tagihan langganan sebesar *{$bill['formatted_total']}* ({$bill['devices_count']} perangkat aktif).";
+        $msg = "Halo Admin KitaPantau, saya dari cabang *{$this->name}* ({$this->code}) ingin konfirmasi pembayaran tagihan langganan sebesar *{$bill['formatted_total']}* ({$bill['devices_count']} perangkat aktif).";
         return "https://wa.me/{$cfg['whatsapp']}?text=" . rawurlencode($msg);
     }
 

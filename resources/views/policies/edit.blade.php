@@ -119,7 +119,7 @@
                                 </label>
                                 <input type="text" class="form-control form-control-sm" name="lock_screen_message" id="lock_screen_message" maxlength="200"
                                        value="{{ old('lock_screen_message', $policy->raw_policy_json['deviceOwnerLockScreenInfo']['defaultMessage'] ?? '') }}"
-                                       placeholder="PERANGKAT CICILAN AKTIF (AMANIN) — DILARANG DIGADAIKAN">
+                                       placeholder="PERANGKAT CICILAN AKTIF (KITAPANTAU) — DILARANG DIGADAIKAN">
                                 <div class="text-muted mt-1" style="font-size: 11px;">
                                     Ditampilkan secara permanen di layar kunci HP dan tidak dapat dihapus oleh pengguna.
                                 </div>

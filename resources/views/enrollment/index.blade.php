@@ -221,11 +221,11 @@
                             @endif
                         </div>
                         @if($isExpired)
-                            <div class="mt-1">Masa Coba Gratis telah berakhir. Silakan hubungi tim Amanin untuk upgrade agar dapat mendaftarkan perangkat baru.</div>
+                            <div class="mt-1">Masa Coba Gratis telah berakhir. Silakan hubungi tim KitaPantau untuk upgrade agar dapat mendaftarkan perangkat baru.</div>
                         @elseif($isBillingRestricted)
                             <div class="mt-1">Pembuatan QR baru dikunci sementara karena tagihan langganan cabang melewati masa tenggang. Silakan konfirmasi pembayaran via WhatsApp untuk membuka kembali akses.</div>
                         @elseif($isQuotaFull)
-                            <div class="mt-1">Kuota perangkat sudah penuh. Lepaskan perangkat uji coba (Lunas) atau hubungi tim Amanin untuk menambah kuota.</div>
+                            <div class="mt-1">Kuota perangkat sudah penuh. Lepaskan perangkat uji coba (Lunas) atau hubungi tim KitaPantau untuk menambah kuota.</div>
                         @elseif($scopedBranch->is_trial)
                             <div class="text-muted mt-1" style="font-size: 11px;">Pada mode Coba Gratis, setiap QR berlaku <strong>1 kali pindai</strong> untuk menjaga batas kuota perangkat Anda.</div>
                         @endif

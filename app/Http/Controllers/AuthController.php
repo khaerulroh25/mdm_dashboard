@@ -61,7 +61,7 @@ class AuthController extends Controller
 
                 return back()
                     ->withInput($request->only('username', 'remember'))
-                    ->with('error', 'Akun cabang Anda saat ini sedang dinonaktifkan oleh Administrator. Silakan hubungi tim Amanin.');
+                    ->with('error', 'Akun cabang Anda saat ini sedang dinonaktifkan oleh Administrator. Silakan hubungi tim KitaPantau.');
             }
 
             RateLimiter::clear($throttleKey);
@@ -97,7 +97,7 @@ class AuthController extends Controller
         $trialConfig = AppSetting::trialConfig();
 
         if (!$trialConfig['enabled']) {
-            return back()->with('error', 'Pendaftaran Coba Gratis sedang ditutup sementara. Silakan hubungi tim Amanin melalui WhatsApp.');
+            return back()->with('error', 'Pendaftaran Coba Gratis sedang ditutup sementara. Silakan hubungi tim KitaPantau melalui WhatsApp.');
         }
 
         // Honeypot anti-bot check
@@ -177,7 +177,7 @@ class AuthController extends Controller
         ]);
 
         return redirect()->route('dashboard')
-            ->with('success', "Selamat datang di <strong>Amanin</strong>, <strong>" . e($user->name) . "</strong>! Akun Coba Gratis Anda aktif selama <strong>{$durationDays} hari</strong> dengan kuota <strong>{$maxDevices} perangkat</strong>.");
+            ->with('success', "Selamat datang di <strong>KitaPantau</strong>, <strong>" . e($user->name) . "</strong>! Akun Coba Gratis Anda aktif selama <strong>{$durationDays} hari</strong> dengan kuota <strong>{$maxDevices} perangkat</strong>.");
     }
 
     public function logout(Request $request)

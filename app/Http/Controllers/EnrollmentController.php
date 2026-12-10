@@ -80,16 +80,16 @@ class EnrollmentController extends Controller
 
         if ($branch) {
             if ($branch->isTrialExpired()) {
-                return back()->with('error', 'Masa Coba Gratis cabang Anda telah berakhir. Silakan hubungi tim Amanin untuk upgrade akun.');
+                return back()->with('error', 'Masa Coba Gratis cabang Anda telah berakhir. Silakan hubungi tim KitaPantau untuk upgrade akun.');
             }
             $billing = $branch->getBillingStage();
             if ($billing['is_restricted'] || $billing['is_suspended']) {
                 $bill = $branch->calculateCurrentBill();
-                return back()->with('error', "Pembuatan QR Enrollment dikunci sementara karena tagihan langganan cabang ({$bill['formatted_total']}) melewati masa tenggang. Silakan konfirmasi pembayaran ke Admin Amanin.");
+                return back()->with('error', "Pembuatan QR Enrollment dikunci sementara karena tagihan langganan cabang ({$bill['formatted_total']}) melewati masa tenggang. Silakan konfirmasi pembayaran ke Admin KitaPantau.");
             }
             if ($branch->hasReachedDeviceQuota()) {
                 $used = $branch->activeDevices()->count();
-                return back()->with('error', "Kuota perangkat cabang Anda sudah penuh ({$used}/{$branch->max_devices} perangkat). Lepaskan perangkat uji coba terlebih dahulu atau hubungi tim Amanin untuk menambah kuota.");
+                return back()->with('error', "Kuota perangkat cabang Anda sudah penuh ({$used}/{$branch->max_devices} perangkat). Lepaskan perangkat uji coba terlebih dahulu atau hubungi tim KitaPantau untuk menambah kuota.");
             }
         }
 

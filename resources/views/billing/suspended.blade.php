@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Akses Dashboard Ditangguhkan | Amanin MDM</title>
+    <title>Akses Dashboard Ditangguhkan | KitaPantau MDM</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
@@ -66,7 +66,7 @@
 
             <div class="alert alert-success border-0 rounded-3 small py-2 px-3 mb-4">
                 <i class="bi bi-check-circle-fill me-1"></i>
-                <strong>Perangkat nasabah Anda tetap aman:</strong> Seluruh HP cicilan yang sudah terdaftar tetap terproteksi di sistem Amanin dan tidak dilepas. Setelah pembayaran dikonfirmasi, dashboard langsung terbuka otomatis.
+                <strong>Perangkat nasabah Anda tetap aman:</strong> Seluruh HP cicilan yang sudah terdaftar tetap terproteksi di sistem KitaPantau dan tidak dilepas. Setelah pembayaran dikonfirmasi, dashboard langsung terbuka otomatis.
             </div>
 
             <div class="d-grid gap-2">

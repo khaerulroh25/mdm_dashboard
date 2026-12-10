@@ -144,7 +144,7 @@
                                     </label>
                                     <input type="text" class="form-control form-control-sm" name="lock_screen_message" id="lock_screen_message" maxlength="200"
                                            value="{{ old('lock_screen_message') }}"
-                                           placeholder="PERANGKAT CICILAN AKTIF (AMANIN) — DILARANG DIGADAIKAN">
+                                           placeholder="PERANGKAT CICILAN AKTIF (KITAPANTAU) — DILARANG DIGADAIKAN">
                                     <div class="text-secondary mt-1" style="font-size: 11px;">
                                         Teks permanen yang selalu tampil di layar kunci HP dan tidak dapat dihapus oleh pengguna.
                                     </div>

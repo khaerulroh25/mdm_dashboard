@@ -32,7 +32,7 @@ class CheckBranchTrial
             if ($branch && $branch->isTrialExpired()) {
                 return back()->with(
                     'error',
-                    'Masa Coba Gratis Anda telah berakhir pada ' . $branch->trial_ends_at->timezone('Asia/Jakarta')->format('d M Y H:i') . ' WIB. Silakan hubungi tim Amanin via WhatsApp untuk upgrade akun, atau klik "Lepaskan Perangkat (Lunas)" jika ingin melepas HP uji coba.'
+                    'Masa Coba Gratis Anda telah berakhir pada ' . $branch->trial_ends_at->timezone('Asia/Jakarta')->format('d M Y H:i') . ' WIB. Silakan hubungi tim KitaPantau via WhatsApp untuk upgrade akun, atau klik "Lepaskan Perangkat (Lunas)" jika ingin melepas HP uji coba.'
                 );
             }
 
@@ -45,7 +45,7 @@ class CheckBranchTrial
                     $bill = $branch->calculateCurrentBill();
                     return back()->with(
                         'error',
-                        "Fitur ini dikunci sementara karena tagihan langganan cabang ({$bill['formatted_total']}) telah melewati masa tenggang (H+{$billing['overdue_days']}). Seluruh HP nasabah Anda tetap aman terproteksi. Silakan selesaikan pembayaran dan konfirmasi ke Admin Amanin via WhatsApp."
+                        "Fitur ini dikunci sementara karena tagihan langganan cabang ({$bill['formatted_total']}) telah melewati masa tenggang (H+{$billing['overdue_days']}). Seluruh HP nasabah Anda tetap aman terproteksi. Silakan selesaikan pembayaran dan konfirmasi ke Admin KitaPantau via WhatsApp."
                     );
                 }
             }

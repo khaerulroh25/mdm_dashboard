@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') | Amanin - Device Management Platform</title>
+    <title>@yield('title', 'Dashboard') | KitaPantau - Device Management Platform</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 
     <!-- Google Fonts: Inter, Plus Jakarta Sans, JetBrains Mono -->

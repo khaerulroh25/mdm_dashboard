@@ -27,7 +27,7 @@ class MdmDashboardTest extends TestCase
     {
         $response = $this->get('/login');
         $response->assertStatus(200);
-        $response->assertSee('Amanin');
+        $response->assertSee('KitaPantau');
         $response->assertSee('Masuk ke Dashboard');
     }
 

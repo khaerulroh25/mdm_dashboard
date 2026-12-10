@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Login | Amanin - Device Management Platform</title>
+    <title>Login | KitaPantau - Device Management Platform</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
 
     <!-- Google Fonts: Inter & Plus Jakarta Sans -->
@@ -40,7 +40,7 @@
     <div class="login-card">
         <!-- Logo & Title -->
         <div class="text-center mb-4">
-            <img src="{{ asset('images/logo-amanin-transparent.png') }}" alt="Amanin - Device Management Platform" class="img-fluid mb-2" style="max-height: 64px; object-fit: contain;">
+            <img src="{{ asset('images/logo-kitapantau-transparent.png') }}" alt="KitaPantau - Device Management Platform" class="img-fluid mb-2" style="max-height: 64px; object-fit: contain;">
             <p class="text-secondary small mb-0">Android Enterprise Management Portal</p>
         </div>
 
@@ -99,7 +99,7 @@
                         Ingat Saya
                     </label>
                 </div>
-                <a href="https://wa.me/{{ $trialConfig['whatsapp'] ?? '6285814064274' }}?text={{ rawurlencode('Halo Admin Amanin, saya lupa password login dashboard systems.amanin.cloud. Mohon bantuannya untuk reset password.') }}" target="_blank" rel="noopener noreferrer" class="small text-teal text-decoration-none fw-semibold">
+                <a href="https://wa.me/{{ $trialConfig['whatsapp'] ?? '6285814064274' }}?text={{ rawurlencode('Halo Admin KitaPantau, saya lupa password login dashboard KitaPantau. Mohon bantuannya untuk reset password.') }}" target="_blank" rel="noopener noreferrer" class="small text-teal text-decoration-none fw-semibold">
                     Lupa password?
                 </a>
             </div>
@@ -113,7 +113,7 @@
 
         @if(($trialConfig['enabled'] ?? true))
         <div class="text-center mt-4 pt-3 border-top">
-            <div class="small text-secondary mb-2">Belum punya akun Amanin?</div>
+            <div class="small text-secondary mb-2">Belum punya akun KitaPantau?</div>
             <a href="{{ route('register') }}" class="btn btn-outline-teal btn-sm w-100 fw-semibold d-flex align-items-center justify-content-center gap-2">
                 <i class="bi bi-gift-fill"></i>
                 <span>Coba Gratis {{ $trialConfig['duration_days'] ?? 7 }} Hari ({{ $trialConfig['max_devices'] ?? 2 }} Perangkat)</span>

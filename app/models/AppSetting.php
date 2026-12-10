@@ -55,7 +55,7 @@ class AppSetting extends Model
         $suspendAfterGrace = max(1, (int) self::getValue('billing_suspend_days_after_grace', 4));
         $paymentInfo = trim((string) self::getValue(
             'billing_payment_info',
-            'Transfer Bank / QRIS — Silakan hubungi Admin Amanin via WhatsApp untuk nomor rekening pembayaran.'
+            'Transfer Bank / QRIS — Silakan hubungi Admin KitaPantau via WhatsApp untuk nomor rekening pembayaran.'
         ));
         $whatsapp = trim((string) self::getValue('trial_upgrade_whatsapp', '6285814064274')) ?: '6285814064274';
 

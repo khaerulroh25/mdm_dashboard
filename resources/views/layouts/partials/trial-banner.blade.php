@@ -9,7 +9,7 @@
         $tbMax = $tbBranch->max_devices;
         $tbExpired = $tbBranch->isTrialExpired();
         $tbDays = $tbBranch->trialDaysRemaining();
-        $tbWaText = rawurlencode("Halo Tim Amanin, saya ingin upgrade akun Coba Gratis ({$tbBranch->name} / {$tbBranch->code}) ke paket penuh.");
+        $tbWaText = rawurlencode("Halo Tim KitaPantau, saya ingin upgrade akun Coba Gratis ({$tbBranch->name} / {$tbBranch->code}) ke paket penuh.");
         $tbWaUrl = "https://wa.me/{$tbConfig['whatsapp']}?text={$tbWaText}";
     @endphp
     <div class="alert {{ $tbExpired ? 'alert-danger' : 'alert-warning' }} border-0 shadow-sm rounded-3 py-2 px-3 mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
