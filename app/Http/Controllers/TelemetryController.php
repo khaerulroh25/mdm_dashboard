@@ -8,16 +8,19 @@ use App\Services\DeviceActivityLogger;
 
 class TelemetryController extends Controller
 {
-    private const AGENT_TOKEN = 'amanin_mdm_loc_2026_secret';
+    private const AGENT_TOKENS = [
+        'kitapantau_mdm_loc_2026_secret',
+        'amanin_mdm_loc_2026_secret',
+    ];
 
     /**
-     * Receive real-time GPS coordinates from the Amanin Location Agent APK.
+     * Receive real-time GPS coordinates from the KitaPantau Location Agent APK.
      * Endpoint: POST /api/telemetry/location
      */
     public function reportLocation(Request $request)
     {
         $token = $request->header('X-MDM-Token') ?? $request->input('token');
-        if ($token !== self::AGENT_TOKEN) {
+        if (!in_array($token, self::AGENT_TOKENS, true)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized telemetry token.',
@@ -368,16 +371,18 @@ class TelemetryController extends Controller
     }
 
     /**
-     * Download the pre-built Amanin Location Agent APK file.
+     * Download the pre-built KitaPantau Location Agent APK file.
      */
     public function downloadApk()
     {
-        $path = public_path('apk/amanin-location-agent.apk');
+        $primary = public_path('apk/kitapantau-location-agent.apk');
+        $fallback = public_path('apk/amanin-location-agent.apk');
+        $path = file_exists($primary) ? $primary : $fallback;
         if (!file_exists($path)) {
             abort(404, 'File APK belum tersedia.');
         }
 
-        return response()->download($path, 'amanin-location-agent.apk', [
+        return response()->download($path, 'kitapantau-location-agent.apk', [
             'Content-Type' => 'application/vnd.android.package-archive',
         ]);
     }

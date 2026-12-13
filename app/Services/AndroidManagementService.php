@@ -372,7 +372,7 @@ class AndroidManagementService
 
     /**
      * Build the ApplicationPolicy entry for a given package, including explicit
-     * permission grants & tamper protection for the Amanin Location Agent.
+     * permission grants & tamper protection for the KitaPantau Location Agent.
      */
     public function buildApplicationPolicyEntry(string $packageName, string $installType = 'AVAILABLE'): array
     {
@@ -384,7 +384,7 @@ class AndroidManagementService
 
         if ($packageName === 'com.amanin.mdm.locationagent') {
             $entry['autoUpdateMode'] = 'AUTO_UPDATE_HIGH_PRIORITY';
-            $entry['minimumVersionCode'] = 15;
+            $entry['minimumVersionCode'] = 16;
             if ($installType !== 'KIOSK') {
                 $entry['userControlSettings'] = 'USER_CONTROL_DISALLOWED';
             }

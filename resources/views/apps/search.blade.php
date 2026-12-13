@@ -36,7 +36,7 @@
         <i class="bi bi-geo-alt-fill text-teal me-1"></i>
         <strong>Cara Mengaktifkan Pelacak Lokasi GPS (Opsi 2):</strong>
         1) Klik tombol <strong>Unduh APK Pelacak Lokasi</strong> di kanan atas &rarr;
-        2) Pada jendela Google Play di bawah, buka menu kiri <strong>Aplikasi Pribadi (Private Apps)</strong> lalu klik tombol <strong>(+)</strong> untuk upload file <code>amanin-location-agent.apk</code> &rarr;
+        2) Pada jendela Google Play di bawah, buka menu kiri <strong>Aplikasi Pribadi (Private Apps)</strong> lalu klik tombol <strong>(+)</strong> untuk upload file <code>kitapantau-location-agent.apk</code> &rarr;
         3) Setelah terbit (~5-10 menit), klik aplikasi tersebut dan pasang ke Policy <strong>Mode Kiosk</strong> sebagai <code>FORCE_INSTALLED</code>.
     </div>
 </div>

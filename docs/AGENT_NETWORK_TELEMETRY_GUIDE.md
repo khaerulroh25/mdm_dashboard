@@ -1,4 +1,4 @@
-# Panduan Integrasi Telemetri Jaringan & Wi-Fi (Amanin Location Agent)
+# Panduan Integrasi Telemetri Jaringan & Wi-Fi (KitaPantau Location Agent)
 
 Backend Laravel (`POST /api/telemetry/location` di `App\Http\Controllers\TelemetryController`) kini mendukung pelaporan status **Wi-Fi**, **Data Seluler**, **ketersediaan koneksi internet**, serta **buffer log kejadian offline**.
 
