@@ -99,7 +99,7 @@
                         Ingat Saya
                     </label>
                 </div>
-                <a href="https://wa.me/{{ $trialConfig['whatsapp'] ?? '6285814064274' }}?text={{ rawurlencode('Halo Admin KitaPantau, saya lupa password login dashboard KitaPantau. Mohon bantuannya untuk reset password.') }}" target="_blank" rel="noopener noreferrer" class="small text-teal text-decoration-none fw-semibold">
+                <a href="https://wa.me/{{ $trialConfig['whatsapp'] ?? '6285814064274' }}?text={{ rawurlencode('Halo Admin KitaPantau, saya lupa password login dashboard system.kitapantau.com. Mohon bantuannya untuk reset password.') }}" target="_blank" rel="noopener noreferrer" class="small text-teal text-decoration-none fw-semibold">
                     Lupa password?
                 </a>
             </div>
